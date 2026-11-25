@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { parseCustomBackendReply } from "./custom-backend.server";
+
+const imgInput = { kind: "image" as const, frames: ["data:image/jpeg;base64,x"], audio: null };
+const audioInput = { kind: "audio" as const, frames: [], audio: "UklGRg==" };
+
+describe("parseCustomBackendReply", () => {
+  it("accepts a 0-1 fake_probability and normalises to 0-100", () => {
+    const r = parseCustomBackendReply({ fake_probability: 0.87 }, imgInput);
+    expect(r.visual?.fakeProbability).toBe(87);
+  });
+
+  it("accepts a 0-100 score directly", () => {
+    const r = parseCustomBackendReply({ score: 42 }, imgInput);
+    expect(r.visual?.fakeProbability).toBe(42);
+  });
+
+  it("maps label + confidence (fake) to a high score", () => {
+    const r = parseCustomBackendReply({ label: "fake", confidence: 0.9 }, imgInput);
+    expect(r.visual?.fakeProbability).toBe(90);
+  });
+
+  it("maps label + confidence (real) to a low score", () => {
+    const r = parseCustomBackendReply({ label: "real", confidence: 0.8 }, imgInput);
+    expect(r.visual?.fakeProbability).toBe(20);
+  });
+
+  it("reads nested visual and audio sections with per-frame scores", () => {
+    const r = parseCustomBackendReply(
+      {
+        visual: { fake_probability: 70, frame_scores: [10, 80], summary: "face seam" },
+        audio: { fake_probability: 0.3, summary: "natural prosody" },
+      },
+      { kind: "video", frames: ["data:image/jpeg;base64,a", "data:image/jpeg;base64,b"], audio: "UklGRg==" },
+    );
+    expect(r.visual?.fakeProbability).toBe(70);
+    expect(r.visual?.frameScores).toEqual([10, 80]);
+    expect(r.visual?.summary).toBe("face seam");
+    expect(r.audio?.fakeProbability).toBe(30);
+  });
+
+  it("returns null visual when no frames were sent", () => {
+    const r = parseCustomBackendReply({ fake_probability: 0.5 }, audioInput);
+    expect(r.visual).toBeNull();
+    expect(r.audio?.fakeProbability).toBe(50);
+  });
+
+  it("throws when the reply is not an object", () => {
+    expect(() => parseCustomBackendReply("nope", imgInput)).toThrow();
+  });
+});

@@ -1,0 +1,130 @@
+import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
+import type { AnalysisResult } from "@/lib/analysis-types";
+import { TONE_TEXT, toneFor } from "@/lib/format";
+import { VERDICT_LABEL, realScore, verdictFor } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
+
+interface CardSpec {
+  key: string;
+  title: string;
+  icon: typeof Film;
+  fake: number | null;
+  ai: number | null;
+  local: number | null;
+  localLabel: string;
+  note?: string;
+}
+
+export function buildScoreCards(result: AnalysisResult): CardSpec[] {
+  const isImage = result.file.kind === "image";
+  const cards: CardSpec[] = [];
+  if (result.file.kind !== "audio") {
+    cards.push({
+      key: "visual",
+      title: isImage ? "Image" : "Video",
+      icon: isImage ? ImageIcon : Film,
+      fake: result.visual?.fake ?? null,
+      ai: result.visual?.ai ?? null,
+      local: result.visual?.forensic ?? null,
+      localLabel: "Pixel forensics",
+    });
+  }
+  if (result.file.kind !== "image") {
+    cards.push({
+      key: "audio",
+      title: "Audio",
+      icon: AudioLines,
+      fake: result.audio?.fake ?? null,
+      ai: result.audio?.ai ?? null,
+      local: result.audio?.acoustic ?? null,
+      localLabel: "Acoustic checks",
+      ...(result.audio ? {} : { note: "No audible soundtrack found in this file." }),
+    });
+  }
+  if (result.file.kind === "video") {
+    cards.push({
+      key: "combined",
+      title: "Both (video + audio)",
+      icon: Layers,
+      fake: result.combined,
+      ai: null,
+      local: null,
+      localLabel: "",
+      note: result.audio ? "Video weighted 60%, audio 40%." : "Video only — no audio track.",
+    });
+  }
+  return cards;
+}
+
+function Bar({ value, className }: { value: number; className: string }) {
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div className={cn("h-full rounded-full", className)} style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+export function ScoreCards({ result }: { result: AnalysisResult }) {
+  const cards = buildScoreCards(result);
+  return (
+    <div className={cn("grid gap-4", cards.length === 3 ? "md:grid-cols-3" : cards.length === 2 ? "md:grid-cols-2" : "")}>
+      {cards.map((c) => {
+        const Icon = c.icon;
+        const tone = c.fake !== null ? toneFor(c.fake) : "real";
+        return (
+          <div key={c.key} className="panel print-avoid-break p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Icon className="size-4 text-primary" /> {c.title}
+              </div>
+              {c.fake !== null && (
+                <span className={cn("font-mono text-xs", TONE_TEXT[tone])}>{VERDICT_LABEL[verdictFor(c.fake)]}</span>
+              )}
+            </div>
+            {c.fake === null ? (
+              <p className="mt-6 text-sm text-muted-foreground">{c.note}</p>
+            ) : (
+              <>
+                <div className="mt-5 grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="eyebrow">Real</div>
+                    <div className="font-display text-3xl font-bold text-real">{realScore(c.fake)}%</div>
+                  </div>
+                  <div>
+                    <div className="eyebrow">Fake</div>
+                    <div className="font-display text-3xl font-bold text-fake">{c.fake}%</div>
+                  </div>
+                </div>
+                <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
+                  <div className="bg-real" style={{ width: `${realScore(c.fake)}%` }} />
+                  <div className="bg-fake" style={{ width: `${c.fake}%` }} />
+                </div>
+                <div className="mt-5 space-y-3 text-xs">
+                  {c.ai !== null && (
+                    <div>
+                      <div className="mb-1 flex justify-between text-muted-foreground">
+                        <span>AI reviewer</span>
+                        <span className="font-mono">{c.ai}%</span>
+                      </div>
+                      <Bar value={c.ai} className="bg-primary" />
+                    </div>
+                  )}
+                  {c.local !== null && (
+                    <div>
+                      <div className="mb-1 flex justify-between text-muted-foreground">
+                        <span>{c.localLabel}</span>
+                        <span className="font-mono">{c.local}%</span>
+                      </div>
+                      <Bar value={c.local} className="bg-chart-5" />
+                    </div>
+                  )}
+                  {c.note && <p className="text-muted-foreground">{c.note}</p>}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
