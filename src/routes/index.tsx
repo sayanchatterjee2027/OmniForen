@@ -136,10 +136,10 @@ function Index() {
                       DETECTION LAB
                     </span>
                     <span className="mt-3 flex items-center">
-                      <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-300/80 dark:bg-slate-700">
+                      <span className="relative h-px flex-1 overflow-hidden bg-slate-300 dark:bg-slate-700">
                         <span
                           aria-hidden="true"
-                          className="logo-line-sweep absolute left-0 top-1/2 h-[3px] w-[38%] -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-emerald-300 to-emerald-500 shadow-[0_0_12px_3px_rgba(16,185,129,0.55)]"
+                          className="logo-line-sweep absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
                         />
                       </span>
                     </span>
