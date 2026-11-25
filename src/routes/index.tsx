@@ -47,10 +47,19 @@ function Index() {
   const ai = useServerFn(analyzeWithAI);
   const previewRef = useRef<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
 
   useEffect(() => () => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
+
+  useEffect(() => {
+    if (state.status === "done") {
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [state.status]);
 
   const handleFile = async (file: File) => {
     const kind = detectKind(file);
@@ -134,7 +143,7 @@ function Index() {
         )}
 
         {state.status === "done" && (
-          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <section ref={resultRef} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6">
             <ResultsDashboard result={state.result} onReset={reset} />
           </section>
         )}
