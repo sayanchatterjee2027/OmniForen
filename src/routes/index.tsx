@@ -92,12 +92,54 @@ function Index() {
         {state.status !== "done" && (
           <section className="no-print bg-hero relative border-b border-border/60">
             <div className="bg-grid pointer-events-none absolute inset-0" />
-            <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 160 180"
+              className="pointer-events-none absolute -right-10 top-1/2 hidden h-[30rem] w-[30rem] -translate-y-1/2 opacity-[0.065] sm:block"
+            >
+              <polygon points="80,10 146,48 146,126 80,164 14,126 14,48" fill="none" stroke="#172033" strokeWidth="3" />
+              <polygon points="80,24 134,55 134,119 80,150 26,119 26,55" fill="none" stroke="#00c9b7" strokeWidth="2" strokeDasharray="5 5" />
+              <path d="M80 51 L51 67 L51 99 L80 115 L109 99 L109 67 Z M80 51 V115 M51 67 L80 83 L109 67 M51 99 L80 83 L109 99" fill="none" stroke="#00c9b7" strokeWidth="2" />
+              <path d="M80 51 L109 67 L109 99 L80 115" fill="none" stroke="#f59e0b" strokeWidth="2" />
+              <path d="M51 67 L80 83 L109 67" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M67 83 L78 94 L101 70" fill="none" stroke="#172033" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="80" cy="51" r="3.5" fill="#38bdf8" />
+              <circle cx="51" cy="67" r="3.5" fill="#10b981" />
+              <circle cx="109" cy="67" r="3.5" fill="#f59e0b" />
+              <circle cx="51" cy="99" r="3.5" fill="#10b981" />
+              <circle cx="80" cy="115" r="3.5" fill="#10b981" />
+              <circle cx="109" cy="99" r="3.5" fill="#f59e0b" />
+            </svg>
+            <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-24">
               <div>
-                <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl">
-                  Deepfake
-                  <br />
-                  <span className="text-primary">detection lab</span>
+                <h1 className="flex w-full max-w-xl items-center gap-4 rounded-2xl border border-slate-800/80 bg-[#0b101a] px-4 py-4 shadow-xl shadow-slate-900/10 sm:gap-5 sm:px-5">
+                  <span className="sr-only">Deepfake detection lab</span>
+                  <svg viewBox="0 0 160 180" aria-hidden="true" className="h-[76px] w-[68px] shrink-0 sm:h-[100px] sm:w-[90px]">
+                    <polygon points="80,10 146,48 146,126 80,164 14,126 14,48" fill="none" stroke="#1e293b" strokeWidth="3" />
+                    <polygon points="80,24 134,55 134,119 80,150 26,119 26,55" fill="none" stroke="#00c9b7" strokeWidth="2" strokeDasharray="5 5" />
+                    <path d="M80 51 L51 67 L51 99 L80 115 L109 99 L109 67 Z M80 51 V115 M51 67 L80 83 L109 67 M51 99 L80 83 L109 99" fill="none" stroke="#00c9b7" strokeWidth="2" />
+                    <path d="M80 51 L109 67 L109 99 L80 115" fill="none" stroke="#f59e0b" strokeWidth="2" />
+                    <path d="M51 67 L80 83 L109 67" fill="none" stroke="#38bdf8" strokeWidth="2" />
+                    <path d="M67 83 L78 94 L101 70" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="80" cy="51" r="3.5" fill="#38bdf8" />
+                    <circle cx="51" cy="67" r="3.5" fill="#10b981" />
+                    <circle cx="109" cy="67" r="3.5" fill="#f59e0b" />
+                    <circle cx="51" cy="99" r="3.5" fill="#10b981" />
+                    <circle cx="80" cy="115" r="3.5" fill="#10b981" />
+                    <circle cx="109" cy="99" r="3.5" fill="#f59e0b" />
+                  </svg>
+                  <span className="min-w-0 flex-1">
+                    <span className="block whitespace-nowrap text-[clamp(1.25rem,3.6vw,2rem)] font-medium tracking-[0.17em] text-slate-100">
+                      DEEPFAKE
+                    </span>
+                    <span className="mt-1 block whitespace-nowrap text-[clamp(0.85rem,2.6vw,1.25rem)] tracking-[0.28em] text-teal-400">
+                      DETECTION LAB
+                    </span>
+                    <span className="mt-3 flex items-center">
+                      <span className="h-1 w-7 rounded-full bg-emerald-400" />
+                      <span className="h-px flex-1 bg-slate-700" />
+                    </span>
+                  </span>
                 </h1>
                 <p className="mt-6 max-w-lg text-lg text-muted-foreground">
                   Upload a video, voice note or photo. DeepSentry scores how real or fake it is, shows exactly
