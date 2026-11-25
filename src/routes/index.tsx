@@ -42,6 +42,17 @@ type State =
   | { status: "done"; result: AnalysisResult }
   | { status: "error"; message: string };
 
+function DeepfakeLogoMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" aria-hidden="true" className={className} fill="none">
+      <path d="M60 7 105 32v55L60 112 15 87V32L60 7Z" stroke="#16B8C4" strokeWidth="5" strokeLinejoin="round" />
+      <path d="m15 32 45 26 45-26M60 58v54" stroke="#22D3DE" strokeWidth="4" strokeLinejoin="round" />
+      <path d="m60 7 45 25v55L60 112" stroke="#F59E0B" strokeWidth="4" strokeLinejoin="round" opacity=".9" />
+      <path d="m38 61 15 15 31-33" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function Index() {
   const [state, setState] = useState<State>({ status: "idle" });
   const ai = useServerFn(analyzeWithAI);
@@ -85,13 +96,16 @@ function Index() {
         {state.status !== "done" && (
           <section className="no-print bg-hero relative border-b border-border/60">
             <div className="bg-grid pointer-events-none absolute inset-0" />
+            <DeepfakeLogoMark className="pointer-events-none absolute -right-10 top-1/2 h-[28rem] w-[28rem] -translate-y-1/2 text-foreground opacity-[0.045] sm:right-8 lg:right-24" />
             <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-24">
               <div>
-                <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl">
-                  Deepfake
-                  <br />
-                  <span className="text-primary">detection lab</span>
-                </h1>
+                <div className="flex items-center gap-4 sm:gap-5">
+                  <DeepfakeLogoMark className="h-20 w-20 shrink-0 text-foreground sm:h-24 sm:w-24" />
+                  <h1 className="text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+                    <span className="block">Deepfake</span>
+                    <span className="block text-primary">detection lab</span>
+                  </h1>
+                </div>
                 <p className="mt-6 max-w-lg text-lg text-muted-foreground">
                   Upload a video, voice note or photo. DeepSentry scores how real or fake it is, shows exactly
                   where it was manipulated, and helps you report it to the cybercrime cell.
