@@ -128,7 +128,7 @@ function Index() {
                     <circle cx="80" cy="115" r="3.5" fill="#10b981" />
                     <circle cx="109" cy="99" r="3.5" fill="#f59e0b" />
                   </svg>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 text-center">
                     <span className="block whitespace-nowrap text-[clamp(1.25rem,3.6vw,2rem)] font-medium tracking-[0.17em] text-slate-900 dark:text-slate-100">
                       DEEPFAKE
                     </span>
