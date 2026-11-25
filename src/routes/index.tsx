@@ -114,7 +114,7 @@ function Index() {
               <div>
                 <h1 className="flex w-full max-w-md items-center gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-800/80 dark:bg-[#0b101a] sm:gap-5 sm:px-5">
                   <span className="sr-only">Deepfake detection lab</span>
-                  <svg viewBox="0 0 160 180" aria-hidden="true" className="h-[76px] w-[68px] shrink-0 translate-x-2 text-slate-900 dark:text-slate-300 sm:h-[100px] sm:w-[90px]">
+                  <svg viewBox="0 0 160 180" aria-hidden="true" className="h-[76px] w-[68px] shrink-0 translate-x-4 text-slate-900 dark:text-slate-300 sm:h-[100px] sm:w-[90px]">
                     <polygon points="80,10 146,48 146,126 80,164 14,126 14,48" fill="none" stroke="currentColor" strokeWidth="3" />
                     <polygon points="80,24 134,55 134,119 80,150 26,119 26,55" fill="none" stroke="#00c9b7" strokeWidth="2" strokeDasharray="5 5" />
                     <path d="M80 51 L51 67 L51 99 L80 115 L109 99 L109 67 Z M80 51 V115 M51 67 L80 83 L109 67 M51 99 L80 83 L109 99" fill="none" stroke="#00c9b7" strokeWidth="2" />
