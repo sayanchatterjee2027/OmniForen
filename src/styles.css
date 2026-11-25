@@ -308,7 +308,7 @@ html:not(.dark) {
 }
 
 .logo-line-sweep {
-  animation: logo-line-sweep 2.8s ease-in-out infinite;
+  animation: logo-line-sweep 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

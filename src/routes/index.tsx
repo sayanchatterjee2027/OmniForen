@@ -139,7 +139,7 @@ function Index() {
                       <span className="relative h-px flex-1 overflow-hidden bg-slate-300 dark:bg-slate-700">
                         <span
                           aria-hidden="true"
-                          className="logo-line-sweep absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
+                          className="logo-line-sweep absolute inset-y-0 w-[30%] bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
                         />
                       </span>
                     </span>
