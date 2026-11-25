@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, AudioLines, Film, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { AnalysisProgress } from "@/components/deepsentry/AnalysisProgress";
@@ -53,11 +53,9 @@ function Index() {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (state.status === "done") {
-      requestAnimationFrame(() => {
-        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      resultRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
     }
   }, [state.status]);
 
