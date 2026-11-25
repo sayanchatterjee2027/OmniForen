@@ -289,17 +289,17 @@ html:not(.dark) {
 }
 
 
-/* Subtle scanning signal under the homepage wordmark. */
+/* Bright, clearly visible scan highlight under the homepage wordmark. */
 @keyframes logo-line-sweep {
   0% {
-    left: -30%;
+    left: -40%;
     opacity: 0;
   }
-  15% {
-    opacity: 0.95;
+  12% {
+    opacity: 1;
   }
-  85% {
-    opacity: 0.95;
+  82% {
+    opacity: 1;
   }
   100% {
     left: 110%;
@@ -307,28 +307,14 @@ html:not(.dark) {
   }
 }
 
-@keyframes logo-marker-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgb(52 211 153 / 0.08);
-    filter: brightness(1);
-  }
-  50% {
-    box-shadow: 0 0 10px 2px rgb(52 211 153 / 0.4);
-    filter: brightness(1.18);
-  }
-}
-
 .logo-line-sweep {
-  animation: logo-line-sweep 2.8s ease-in-out infinite;
-}
-
-.logo-line-marker {
-  animation: logo-marker-pulse 2.1s ease-in-out infinite;
+  animation: logo-line-sweep 2.1s linear infinite;
+  filter: drop-shadow(0 0 3px rgb(16 185 129 / 0.9))
+    drop-shadow(0 0 8px rgb(16 185 129 / 0.55));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-line-sweep,
-  .logo-line-marker {
+  .logo-line-sweep {
     animation: none !important;
   }
 }
