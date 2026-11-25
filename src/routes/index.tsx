@@ -136,8 +136,10 @@ function Index() {
                       DETECTION LAB
                     </span>
                     <span className="mt-3 flex items-center">
-                      <span className="h-1 w-7 rounded-full bg-emerald-400" />
-                      <span className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
+                      <span className="logo-line-marker h-1 w-7 rounded-full bg-emerald-400" />
+                      <span className="relative h-px flex-1 overflow-hidden bg-slate-300 dark:bg-slate-700">
+                        <span aria-hidden="true" className="logo-line-sweep absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-emerald-400 to-transparent" />
+                      </span>
                     </span>
                   </span>
                 </h1>

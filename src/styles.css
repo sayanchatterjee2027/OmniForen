@@ -287,3 +287,48 @@ html:not(.dark) {
 @utility bg-heat-legend {
   background-image: var(--gradient-heat);
 }
+
+
+/* Subtle scanning signal under the homepage wordmark. */
+@keyframes logo-line-sweep {
+  0% {
+    left: -30%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    left: 110%;
+    opacity: 0;
+  }
+}
+
+@keyframes logo-marker-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(52 211 153 / 0.08);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow: 0 0 10px 2px rgb(52 211 153 / 0.4);
+    filter: brightness(1.18);
+  }
+}
+
+.logo-line-sweep {
+  animation: logo-line-sweep 2.8s ease-in-out infinite;
+}
+
+.logo-line-marker {
+  animation: logo-marker-pulse 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-line-sweep,
+  .logo-line-marker {
+    animation: none !important;
+  }
+}
