@@ -112,7 +112,7 @@ function Index() {
             </svg>
             <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-24">
               <div>
-                <h1 className="flex w-full max-w-xl items-center gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-800/80 dark:bg-[#0b101a] sm:gap-5 sm:px-5">
+                <h1 className="flex w-full max-w-lg items-center gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-800/80 dark:bg-[#0b101a] sm:gap-5 sm:px-5">
                   <span className="sr-only">Deepfake detection lab</span>
                   <svg viewBox="0 0 160 180" aria-hidden="true" className="h-[76px] w-[68px] shrink-0 text-slate-900 dark:text-slate-300 sm:h-[100px] sm:w-[90px]">
                     <polygon points="80,10 146,48 146,126 80,164 14,126 14,48" fill="none" stroke="currentColor" strokeWidth="3" />
