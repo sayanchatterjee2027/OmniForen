@@ -1,9 +1,16 @@
-tensorflow
-numpy
-opencv-python-headless
-mtcnn
-torch
+# Python 3.11 recommended; install FFmpeg and FFprobe separately.
+tensorflow>=2.16,<2.21
+keras>=3,<4
+h5py>=3.10,<4
+numpy>=1.26,<2.3
+opencv-python-headless>=4.8,<5
+mtcnn>=1,<2
+torch>=2.4,<3
 matplotlib
 scikit-learn
 streamlit
 soundfile
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+python-multipart>=0.0.18
+pytest>=8,<10

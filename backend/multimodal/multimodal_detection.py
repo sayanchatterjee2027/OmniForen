@@ -1,17 +1,16 @@
 import sys
 import os
-import matplotlib.pyplot as plt
-import tensorflow as tf
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
 import cv2
 import numpy as np
-import tensorflow as tf
-from tensorflow.keras.models import load_model
-from tensorflow.keras.applications.resnet50 import ResNet50, preprocess_input
-from mtcnn import MTCNN
+from pathlib import Path
+from functools import lru_cache
+import tempfile
+import warnings
+from multimodal.model_loading import load_classifier
 
 import subprocess
 import torch
@@ -26,9 +25,10 @@ from aasist.models.AASIST import Model
 # IMPORTANT:
 # This is the actual Temporal LSTM model trained on
 # sequences of 30 frames.
-VISUAL_MODEL_PATH = "models/temporal_lstm_model.h5"
+VISUAL_MODEL_PATH = Path(PROJECT_ROOT) / "models/temporal_lstm_model.h5"
+IMAGE_MODEL_PATH = Path(PROJECT_ROOT) / "models/model.h5"
 
-AASIST_MODEL_PATH = "aasist/models/weights/AASIST-L.pth"
+AASIST_MODEL_PATH = Path(PROJECT_ROOT) / "aasist/models/weights/AASIST-L.pth"
 
 TARGET_SR = 16000
 TARGET_SAMPLES = 64600
@@ -41,33 +41,70 @@ SEQUENCE_LENGTH = 30
 # VISUAL DETECTION FUNCTION
 # ============================================================
 
-def detect_visual(video_path):
+@lru_cache(maxsize=1)
+def visual_components():
+    from tensorflow.keras.applications.resnet50 import ResNet50, preprocess_input
+    from mtcnn import MTCNN
+    return ResNet50(weights="imagenet", include_top=False, pooling="avg"), MTCNN(), preprocess_input
+
+
+def prediction_scores(model, features):
+    prediction = np.asarray(model.predict(features, verbose=0))
+    if prediction.shape != (1, 2) or not np.isfinite(prediction).all():
+        raise RuntimeError("Invalid classifier output")
+    if not np.isclose(prediction.sum(), 1.0, atol=1e-5) or np.any(prediction < 0):
+        raise RuntimeError("Invalid classifier probabilities")
+    return {"real": float(prediction[0, 0]), "fake": float(prediction[0, 1])}
+
+
+def attach_gradcam(result, face, preprocessed, resnet, model, features, output_dir):
+    if output_dir is None:
+        return result
+    try:
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        heatmap = generate_gradcam(preprocessed, resnet, model, features)
+        output_path = output_dir / "gradcam_frame_01.jpg"
+        create_gradcam_overlay(face, heatmap, str(output_path))
+        result["gradcam"] = str(output_path.resolve())
+    except Exception as exc:
+        warnings.warn(f"Grad-CAM unavailable: {exc}", RuntimeWarning)
+        result["gradcam"] = None
+    return result
+
+
+def detect_image(image_path, output_dir=None):
+    # Same BGR feature preprocessing and largest-face policy as training.
+    frame = cv2.imread(str(image_path))
+    if frame is None:
+        raise ValueError("Could not decode image")
+    resnet, detector, preprocess_input = visual_components()
+    faces = detector.detect_faces(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    if not faces:
+        raise ValueError("No detectable face in image")
+    x, y, w, h = map(int, max(faces, key=lambda f: max(0, f["box"][2]) * max(0, f["box"][3]))["box"])
+    x, y = max(0, x), max(0, y)
+    crop = frame[y:min(frame.shape[0], y + h), x:min(frame.shape[1], x + w)]
+    if w <= 0 or h <= 0 or crop.size == 0:
+        raise ValueError("Invalid face crop")
+    face = cv2.resize(crop, (224, 224))
+    batch = preprocess_input(np.array([face], dtype=np.float32))
+    features = resnet.predict(batch, verbose=0)
+    if features.shape != (1, 2048):
+        raise RuntimeError("Unexpected ResNet feature shape")
+    model = load_classifier(IMAGE_MODEL_PATH, 1)
+    result = prediction_scores(model, features[np.newaxis, ...])
+    return attach_gradcam(result, face, batch[0], resnet, model, features, output_dir)
+
+
+def detect_visual(video_path, output_dir=None):
 
     # --------------------------------------------------------
     # LOAD TEMPORAL LSTM MODEL
     # --------------------------------------------------------
 
-    model = load_model(VISUAL_MODEL_PATH)
-
-    # --------------------------------------------------------
-    # LOAD RESNET-50
-    # --------------------------------------------------------
-
-    resnet = ResNet50(
-        weights="imagenet",
-        include_top=False,
-        pooling="avg"
-    )
-    
-    # --------------------------------------------------------
-    # LOAD MTCNN
-    # --------------------------------------------------------
-
-    detector = MTCNN()
-
-    # --------------------------------------------------------
-    # OPEN VIDEO
-    # --------------------------------------------------------
+    model = load_classifier(VISUAL_MODEL_PATH, SEQUENCE_LENGTH)
+    resnet, detector, preprocess_input = visual_components()
 
     cap = cv2.VideoCapture(video_path)
 
@@ -389,94 +426,9 @@ def detect_visual(video_path):
     # TEMPORAL LSTM PREDICTION
     # --------------------------------------------------------
 
-    prediction = model.predict(
-        X_test,
-        verbose=0
-    )
+    result = prediction_scores(model, X_test)
+    return attach_gradcam(result, original_faces_array[0], faces_array[0], resnet, model, features, output_dir)
 
-    # --------------------------------------------------------
-    # VISUAL CLASS PROBABILITIES
-    #
-    # Training labels:
-    # 0 = REAL
-    # 1 = FAKE
-    # --------------------------------------------------------
-
-    real_probability = float(
-        prediction[0][0]
-    )
-
-    fake_probability = float(
-        prediction[0][1]
-    )
-
-    # --------------------------------------------------------
-    # DISPLAY VISUAL RESULT
-    # --------------------------------------------------------
-
-    print("\nVisual Temporal LSTM Result:")
-
-    print(
-        f"REAL : {real_probability * 100:.2f}%"
-    )
-
-    print(
-        f"FAKE : {fake_probability * 100:.2f}%"
-    )
-        # --------------------------------------------------------
-    # GENERATE GRAD-CAM FOR FIRST FACE FRAME
-    # --------------------------------------------------------
-
-    gradcam_heatmap = generate_gradcam(
-        faces_array[0],
-        resnet,
-        model,
-        features
-    )
-
-    print(
-        f"Grad-CAM heatmap shape: "
-        f"{gradcam_heatmap.shape}"
-    )
-
-    # --------------------------------------------------------
-    # CREATE OUTPUT DIRECTORY
-    # --------------------------------------------------------
-
-    gradcam_dir = "multimodal/gradcam_results"
-
-    os.makedirs(
-        gradcam_dir,
-        exist_ok=True
-    )
-
-    # --------------------------------------------------------
-    # CREATE GRAD-CAM OVERLAY
-    # --------------------------------------------------------
-
-    gradcam_output_path = os.path.join(
-        gradcam_dir,
-        "gradcam_frame_01.jpg"
-    )
-
-    create_gradcam_overlay(
-        original_faces_array[0],
-        gradcam_heatmap,
-        gradcam_output_path
-    )
-
-    print(
-        f"Grad-CAM saved to: "
-        f"{gradcam_output_path}"
-    )
-    # --------------------------------------------------------
-    # RETURN RESULT
-    # --------------------------------------------------------
-
-    return {
-        "real": real_probability,
-        "fake": fake_probability
-    }
 
 def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
     """
@@ -494,6 +446,8 @@ def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
     feature_sequence:
         ResNet features for the complete 30-frame sequence.
     """
+
+    import tensorflow as tf
 
     # Create a ResNet model that outputs the final convolutional feature maps
     # and the pooled 2048-dimensional features.
@@ -538,6 +492,8 @@ def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
 
     # Calculate gradients of FAKE score
     grads = tape.gradient(fake_score, conv_outputs)
+    if grads is None:
+        raise RuntimeError("Grad-CAM gradient unavailable")
 
     # Global average pooling of gradients
     pooled_grads = tf.reduce_mean(
@@ -560,11 +516,7 @@ def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
     # Normalize between 0 and 1
     max_value = tf.reduce_max(heatmap)
 
-    heatmap = tf.where(
-        max_value > 0,
-        heatmap / max_value,
-        heatmap
-    )
+    heatmap = tf.math.divide_no_nan(heatmap, max_value)
 
     return heatmap.numpy()
 def create_gradcam_overlay(face_image, heatmap, output_path):
@@ -794,7 +746,8 @@ def detect_audio(audio_path):
 
     checkpoint = torch.load(
         AASIST_MODEL_PATH,
-        map_location=device
+        map_location=device,
+        weights_only=True
     )
 
     model.load_state_dict(
@@ -982,9 +935,9 @@ def late_fusion(
 # EXTRACT AUDIO FROM VIDEO
 # ============================================================
 
-def extract_audio_from_video(video_path):
+def extract_audio_from_video(video_path, output_dir):
 
-    audio_path = "multimodal/temp_audio.wav"
+    audio_path = str(Path(output_dir) / "extracted_audio.wav")
 
     # --------------------------------------------------------
     # CHECK WHETHER VIDEO CONTAINS AN AUDIO STREAM
@@ -1016,7 +969,9 @@ def extract_audio_from_video(video_path):
         )
 
     # No audio stream
-    if probe_result.returncode != 0 or not probe_result.stdout.strip():
+    if probe_result.returncode != 0:
+        raise RuntimeError("FFprobe could not inspect video")
+    if not probe_result.stdout.strip():
 
         print(
             "No audio track detected in the video."
@@ -1069,192 +1024,5 @@ def extract_audio_from_video(video_path):
 # ============================================================
 
 if __name__ == "__main__":
-
-    if len(sys.argv) > 1:
-        video_path = sys.argv[1]
-    else:
-        video_path = "test_videos/fake/test19.mp4"
-    print("\n========================================")
-    print("MULTIMODAL DEEPFAKE DETECTION")
-    print("========================================")
-
-    # --------------------------------------------------------
-    # AUDIO EXTRACTION / AVAILABILITY CHECK
-    # --------------------------------------------------------
-
-    print(
-        "\n[1] Checking video for audio..."
-    )
-
-    audio_path = extract_audio_from_video(
-        video_path
-    )
-
-    # --------------------------------------------------------
-    # VISUAL DETECTION
-    # --------------------------------------------------------
-
-    print(
-        "[2] Running visual detection..."
-    )
-
-    visual_prediction = detect_visual(
-        video_path
-    )
-
-    # --------------------------------------------------------
-    # AUDIO DETECTION
-    # --------------------------------------------------------
-
-    audio_prediction = None
-
-    if audio_path is not None:
-
-        print(
-            "[3] Running audio detection..."
-        )
-
-        audio_prediction = detect_audio(
-            audio_path
-        )
-
-    else:
-
-        print(
-            "[3] Audio detection skipped "
-            "(video has no audio track)."
-        )
-
-    # --------------------------------------------------------
-    # LATE FUSION / VISUAL-ONLY
-    # --------------------------------------------------------
-
-    if audio_prediction is not None:
-
-        print(
-            "[4] Performing late fusion..."
-        )
-
-    else:
-
-        print(
-            "[4] Using visual-only detection..."
-        )
-
-    final_prediction = late_fusion(
-        visual_prediction,
-        audio_prediction
-    )
-
-    # ========================================================
-    # VISUAL RESULT
-    # ========================================================
-
-    print(
-        "\n========================================"
-    )
-
-    print(
-        "VISUAL RESULT"
-    )
-
-    print(
-        "========================================"
-    )
-
-    print(
-        f"REAL : "
-        f"{visual_prediction['real'] * 100:.2f}%"
-    )
-
-    print(
-        f"FAKE : "
-        f"{visual_prediction['fake'] * 100:.2f}%"
-    )
-
-    # ========================================================
-    # AUDIO RESULT
-    # ========================================================
-
-    print(
-        "\n========================================"
-    )
-
-    print(
-        "AUDIO RESULT"
-    )
-
-    print(
-        "========================================"
-    )
-
-    if audio_prediction is not None:
-
-        print(
-            f"REAL : "
-            f"{audio_prediction['real'] * 100:.2f}%"
-        )
-
-        print(
-            f"FAKE : "
-            f"{audio_prediction['fake'] * 100:.2f}%"
-        )
-
-    else:
-
-        print(
-            "Audio: NOT AVAILABLE"
-        )
-
-        print(
-            "AASIST-L: SKIPPED"
-        )
-
-    # ========================================================
-    # FINAL RESULT
-    # ========================================================
-
-    print(
-        "\n========================================"
-    )
-
-    if audio_prediction is not None:
-
-        print(
-            "FINAL MULTIMODAL RESULT"
-        )
-
-    else:
-
-        print(
-            "FINAL VISUAL-ONLY RESULT"
-        )
-
-    print(
-        "========================================"
-    )
-
-    print(
-        f"REAL : "
-        f"{final_prediction['real'] * 100:.2f}%"
-    )
-
-    print(
-        f"FAKE : "
-        f"{final_prediction['fake'] * 100:.2f}%"
-    )
-
-    print(
-        f"\nFINAL PREDICTION: "
-        f"{final_prediction['label']}"
-    )
-
-    print(
-        f"DETECTION MODE: "
-        f"{final_prediction['mode']}"
-    )
-
-    print(
-        "========================================"
-    )
-
+    from multimodal.run_detection import main
+    main()
