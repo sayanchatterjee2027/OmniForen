@@ -74,14 +74,14 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
               <p className="mt-6 text-sm text-muted-foreground">{c.note}</p>
             ) : (
               <>
-                <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div className={cn("rounded-md", verdict === "real" && "ring-1 ring-real/40 bg-real/10 px-2 py-1")}>
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
+                  <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "real" && "ring-1 ring-real/40 bg-real/10")}>
                     <div className="eyebrow">Real{verdict === "real" ? " · Selected" : ""}</div>
-                    <div className="font-display text-3xl font-bold text-real">{percent(realScore(c.fake))}%</div>
+                    <div className="whitespace-nowrap font-mono text-2xl font-bold leading-tight tracking-tight tabular-nums md:text-base lg:text-xl xl:text-2xl 2xl:text-3xl text-real">{percent(realScore(c.fake))}%</div>
                   </div>
-                  <div className={cn("rounded-md", verdict === "fake" && "ring-1 ring-fake/40 bg-fake/10 px-2 py-1")}>
+                  <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "fake" && "ring-1 ring-fake/40 bg-fake/10")}>
                     <div className="eyebrow">Fake{verdict === "fake" ? " · Selected" : ""}</div>
-                    <div className="font-display text-3xl font-bold text-fake">{percent(c.fake)}%</div>
+                    <div className="whitespace-nowrap font-mono text-2xl font-bold leading-tight tracking-tight tabular-nums md:text-base lg:text-xl xl:text-2xl 2xl:text-3xl text-fake">{percent(c.fake)}%</div>
                   </div>
                 </div>
                 <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
@@ -93,7 +93,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                     <div>
                       <div className="mb-1 flex justify-between text-muted-foreground">
                         <span>Trained model</span>
-                        <span className="font-mono">{percent(c.ai)}%</span>
+                        <span className="font-mono tabular-nums">{percent(c.ai)}%</span>
                       </div>
                       <Bar value={c.ai} className="bg-primary" />
                     </div>
@@ -102,7 +102,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                     <div>
                       <div className="mb-1 flex justify-between text-muted-foreground">
                         <span>{c.localLabel}</span>
-                        <span className="font-mono">{c.local}%</span>
+                        <span className="font-mono tabular-nums">{c.local}%</span>
                       </div>
                       <Bar value={c.local} className="bg-chart-5" />
                     </div>
@@ -124,7 +124,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
               <div key={track.name}>
                 <div className="mb-1 flex justify-between text-xs">
                   <span>{track.name}</span>
-                  <span className={cn("font-mono font-bold", TONE_TEXT[toneFor(track.fake)])}>
+                  <span className={cn("whitespace-nowrap font-mono font-bold tabular-nums", TONE_TEXT[toneFor(track.fake)])}>
                     {VERDICT_LABEL[verdictFor(track.fake)]} · {percent(winningProbability(track.fake))}%
                   </span>
                 </div>
