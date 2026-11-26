@@ -77,11 +77,11 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                 <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
                   <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "real" && "ring-1 ring-real/40 bg-real/10")}>
                     <div className="eyebrow">Real{verdict === "real" ? " · Selected" : ""}</div>
-                    <div className="whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl xl:text-2xl 2xl:text-3xl text-real">{percent(realScore(c.fake))}%</div>
+                    <div className="whitespace-nowrap font-mono text-xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl 2xl:text-2xl text-real">{percent(realScore(c.fake))}%</div>
                   </div>
                   <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "fake" && "ring-1 ring-fake/40 bg-fake/10")}>
                     <div className="eyebrow">Fake{verdict === "fake" ? " · Selected" : ""}</div>
-                    <div className="whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl xl:text-2xl 2xl:text-3xl text-fake">{percent(c.fake)}%</div>
+                    <div className="whitespace-nowrap font-mono text-xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl 2xl:text-2xl text-fake">{percent(c.fake)}%</div>
                   </div>
                 </div>
                 <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
