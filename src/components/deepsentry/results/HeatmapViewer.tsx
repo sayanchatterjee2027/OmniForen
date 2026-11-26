@@ -31,7 +31,7 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
           <h3 className="mt-1 text-xl font-semibold">{isModel ? "Regions influencing the model" : mode === "heat" ? "Pixel forensic indicators" : mode === "ela" ? "Compression error levels" : "Analysed original frame"}</h3>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {h.frameLabel ? h.frameLabel + ". " : ""}
-            {isModel ? "Grad-CAM shows positive contributions to the fake-class score in the first analysed face. It does not locate confirmed edits." : "Pixel compression and noise indicators are supporting diagnostics, not proof of manipulation."}
+            {isModel ? "Grad-CAM shows positive contributions to the fake-class score in the first analysed face. It does not locate confirmed edits." : "Pixel compression and noise indicators compare local residual patterns. Heatmap colors show relative diagnostic strength, not proof of manipulation."}
           </p>
         </div>
         <div className="no-print flex flex-wrap rounded-lg border border-border bg-secondary p-1 text-xs">
@@ -73,13 +73,14 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
             <span className="text-muted-foreground">Show flagged areas</span>
             <Switch aria-label="Show flagged areas" checked={boxes && isOverlay && regions.length > 0} disabled={!isOverlay || regions.length === 0} onCheckedChange={setBoxes} />
           </label>
-          {isOverlay && regions.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground">{isModel ? (h.modelHasSignal ? "No cells exceed the high-activation threshold." : "No positive fake-class activation was found in this face.") : "No pixel regions exceeded the anomaly threshold."}</p>}
+          {isOverlay && regions.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground">{isModel ? (h.modelHasSignal ? "No cells exceed the high-activation threshold." : "No positive fake-class activation was found in this face.") : "No pixel regions exceeded the anomaly threshold. A low or zero score can also reflect insufficient usable texture."}</p>}
           <div className="space-y-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs">
             {isOverlay && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{isModel ? "High-activation regions" : "Pixel regions"}</span><span className="tabular-nums">{regions.length}</span></div>}
             <div className="flex justify-between"><span className="text-muted-foreground">Compression anomaly</span><span>{visual.ela}%</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Noise mismatch</span><span>{visual.noise}%</span></div>
             {visual.temporal !== null && <div className="flex justify-between"><span className="text-muted-foreground">Frame flicker</span><span>{visual.temporal}%</span></div>}
           </div>
+          {mode === "heat" && <p className="text-xs text-muted-foreground">Flagged pixel regions exceed 60% diagnostic strength. Noise indicators include unusually high or low local residuals; ordinary image texture can also produce signals.</p>}
           {isModel && <p className="text-xs text-muted-foreground">Flagged regions group cells at or above 70% of normalized Grad-CAM activation. This is an explanation threshold, not a detection probability or edit location.</p>}
         </div>
       </div>
