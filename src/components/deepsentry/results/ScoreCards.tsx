@@ -1,7 +1,7 @@
-import { AudioLines, Film, Image as ImageIcon } from "lucide-react";
+import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_TEXT, TONE_SOFT, toneFor } from "@/lib/format";
-import { VERDICT_LABEL, realScore, verdictFor, percent } from "@/lib/scoring";
+import { VERDICT_LABEL, realScore, verdictFor, percent, winningProbability } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 interface CardSpec {
@@ -55,7 +55,7 @@ function Bar({ value, className }: { value: number; className: string }) {
 export function ScoreCards({ result }: { result: AnalysisResult }) {
   const cards = buildScoreCards(result);
   return (
-    <div className={cn("grid gap-4", cards.length === 2 ? "md:grid-cols-2" : "")}>
+    <div className={cn("grid gap-4", result.visual && result.audio ? "md:grid-cols-3" : cards.length === 2 ? "md:grid-cols-2" : "")}>
       {cards.map((c) => {
         const Icon = c.icon;
         const tone = c.fake !== null ? toneFor(c.fake) : "real";
@@ -75,11 +75,11 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
             ) : (
               <>
                 <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div className={cn("rounded-lg border border-transparent p-3", verdict === "real" && "border-real/40 bg-real/10")}>
+                  <div className={cn("rounded-md", verdict === "real" && "ring-1 ring-real/40 bg-real/10 px-2 py-1")}>
                     <div className="eyebrow">Real{verdict === "real" ? " · Selected" : ""}</div>
                     <div className="font-display text-3xl font-bold text-real">{percent(realScore(c.fake))}%</div>
                   </div>
-                  <div className={cn("rounded-lg border border-transparent p-3", verdict === "fake" && "border-fake/40 bg-fake/10")}>
+                  <div className={cn("rounded-md", verdict === "fake" && "ring-1 ring-fake/40 bg-fake/10 px-2 py-1")}>
                     <div className="eyebrow">Fake{verdict === "fake" ? " · Selected" : ""}</div>
                     <div className="font-display text-3xl font-bold text-fake">{percent(c.fake)}%</div>
                   </div>
@@ -114,6 +114,30 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
           </div>
         );
       })}
+      {result.visual && result.audio && (
+        <div className="panel print-avoid-break p-5">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Layers className="size-4 text-primary" /> Video + audio
+          </div>
+          <div className="mt-5 space-y-4">
+            {[{ name: "Video", fake: result.visual.fake }, { name: "Audio", fake: result.audio.fake }].map(track => (
+              <div key={track.name}>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span>{track.name}</span>
+                  <span className={cn("font-mono font-bold", TONE_TEXT[toneFor(track.fake)])}>
+                    {VERDICT_LABEL[verdictFor(track.fake)]} · {percent(winningProbability(track.fake))}%
+                  </span>
+                </div>
+                <div className="flex h-2.5 overflow-hidden rounded-full">
+                  <div className="bg-real" style={{ width: `${realScore(track.fake)}%` }} />
+                  <div className="bg-fake" style={{ width: `${track.fake}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground">Independent model verdicts. No combined score.</p>
+        </div>
+      )}
     </div>
   );
 }

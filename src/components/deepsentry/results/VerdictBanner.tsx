@@ -24,7 +24,7 @@ function Ring({ value, color }: { value: number; color: string }) {
   );
 }
 
-function TrackVerdict({ name, fake, summary, caseId }: { name: string; fake: number; summary: string; caseId: string }) {
+function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string; fake: number; summary: string; caseId: string; secondary?: number }) {
   const tone = toneFor(fake);
   const verdict = verdictFor(fake);
   const winner = winningProbability(fake);
@@ -36,7 +36,7 @@ function TrackVerdict({ name, fake, summary, caseId }: { name: string; fake: num
           <Ring value={winner} color={TONE_VAR[tone]} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className={cn("font-display text-4xl font-bold", TONE_TEXT[tone])}>{percent(winner)}%</div>
+              <div className={cn("font-display text-3xl font-bold", TONE_TEXT[tone])}>{percent(winner)}%</div>
               <div className="eyebrow">{VERDICT_LABEL[verdict]} probability</div>
             </div>
           </div>
@@ -55,12 +55,17 @@ function TrackVerdict({ name, fake, summary, caseId }: { name: string; fake: num
               Fake {percent(fake)}%{verdict === "fake" ? " · Selected" : ""}
             </span>
             <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
-              Selected probability {percent(winner)}%
-            </span>
-            <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
               Case {caseId}
             </span>
           </div>
+          {secondary !== undefined && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
+              <span className="text-muted-foreground">Independent audio verdict:</span>
+              <span className={cn("rounded-full border px-3 py-1 font-mono text-xs font-bold", TONE_SOFT[toneFor(secondary)], TONE_TEXT[toneFor(secondary)])}>
+                {VERDICT_LABEL[verdictFor(secondary)]} · {percent(winningProbability(secondary))}%
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -68,11 +73,13 @@ function TrackVerdict({ name, fake, summary, caseId }: { name: string; fake: num
 }
 
 export function VerdictBanner({ result }: { result: AnalysisResult }) {
-  return (
-    <div className="space-y-4">
-      {result.visual && <TrackVerdict name={result.file.kind === "image" ? "Image" : "Video"} fake={result.visual.fake} summary={result.visual.summary} caseId={result.caseId} />}
-      {result.audio && <TrackVerdict name="Audio" fake={result.audio.fake} summary={result.audio.summary} caseId={result.caseId} />}
-      {result.visual && result.audio && <p className="text-sm text-muted-foreground">Visual and audio results are independent. No combined verdict is calculated.</p>}
-    </div>
-  );
+  const primary = result.visual ?? result.audio;
+  if (!primary) return null;
+  return <TrackVerdict
+    name={result.visual ? (result.file.kind === "image" ? "Image" : "Video") : "Audio"}
+    fake={primary.fake}
+    summary={primary.summary}
+    caseId={result.caseId}
+    secondary={result.visual && result.audio ? result.audio.fake : undefined}
+  />;
 }

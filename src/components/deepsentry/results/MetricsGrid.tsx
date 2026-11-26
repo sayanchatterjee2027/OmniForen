@@ -1,6 +1,6 @@
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { fmtBytes, fmtDuration } from "@/lib/format";
-import { realScore, percent, confidenceFor } from "@/lib/scoring";
+import { realScore, percent, winningProbability } from "@/lib/scoring";
 
 export function MetricsGrid({ result }: { result: AnalysisResult }) {
   const f = result.file;
@@ -8,7 +8,7 @@ export function MetricsGrid({ result }: { result: AnalysisResult }) {
     ...[...(result.visual ? [{ name: result.file.kind === "image" ? "Image" : "Video", fake: result.visual.fake }] : []), ...(result.audio ? [{ name: "Audio", fake: result.audio.fake }] : [])].flatMap((track) => [
       { label: track.name + " fake probability", value: `${percent(track.fake)}%` },
       { label: track.name + " real probability", value: `${percent(realScore(track.fake))}%` },
-      { label: track.name + " decision margin", value: `${confidenceFor(track.fake)}%`, hint: "Distance from a 50/50 call" },
+      { label: track.name + " selected probability", value: `${percent(winningProbability(track.fake))}%`, hint: "Larger model probability" },
     ]),
     { label: "Frames analysed", value: result.framesAnalyzed ? String(result.framesAnalyzed) : "—" },
     { label: "Processing time", value: `${(result.processingMs / 1000).toFixed(1)}s` },

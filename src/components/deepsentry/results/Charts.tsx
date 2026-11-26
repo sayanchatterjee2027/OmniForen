@@ -22,7 +22,7 @@ import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_VAR, toneFor } from "@/lib/format";
 import { realScore } from "@/lib/scoring";
 import { buildScoreCards } from "./ScoreCards";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 const axis = { stroke: "var(--muted-foreground)", fontSize: 11, tickLine: false, axisLine: false } as const;
 const tooltipStyle = {
@@ -51,7 +51,7 @@ export function ChartCard({ title, eyebrow, children, className }: { title: stri
 export function RealFakeByTrack({ result }: { result: AnalysisResult }) {
   const data = buildScoreCards(result)
     .filter((c) => c.fake !== null)
-    .map((c) => ({ name: c.title.replace(" (video + audio)", ""), Real: realScore(c.fake!), Fake: c.fake! }));
+    .map((c) => ({ name: c.title, Real: realScore(c.fake!), Fake: c.fake! }));
   return (
     <ChartCard eyebrow="Score comparison" title="Real vs fake by track">
       <ResponsiveContainer width="100%" height="100%">
@@ -69,14 +69,30 @@ export function RealFakeByTrack({ result }: { result: AnalysisResult }) {
   );
 }
 
-export function TrackDonut({ title, fake }: { title: string; fake: number }) {
+export function AuthenticityDonut({ result }: { result: AnalysisResult }) {
+  const [selected, setSelected] = useState<"visual" | "audio">("visual");
+  const hasBoth = !!result.visual && !!result.audio;
+  const track = selected === "audio" ? result.audio ?? result.visual : result.visual ?? result.audio;
+  if (!track) return null;
+  const fake = track.fake;
+  const title = track === result.audio ? "Audio" : result.file.kind === "image" ? "Image" : "Video";
   const data = [
     { name: "Real", value: realScore(fake), color: "var(--real)" },
     { name: "Fake", value: fake, color: "var(--fake)" },
   ];
   return (
     <ChartCard eyebrow="Model score" title={title + " authenticity split"}>
-      <ResponsiveContainer width="100%" height="100%">
+      {hasBoth && (
+        <div className="mb-2 flex justify-center gap-2" aria-label="Choose independent model">
+          {(["visual", "audio"] as const).map(key => (
+            <button key={key} type="button" aria-pressed={selected === key} onClick={() => setSelected(key)}
+              className={`rounded-md border px-3 py-1 text-xs ${selected === key ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}>
+              {key === "visual" ? "Video" : "Audio"}
+            </button>
+          ))}
+        </div>
+      )}
+      <ResponsiveContainer width="100%" height={hasBoth ? "85%" : "100%"}>
         <PieChart>
           <Pie data={data} dataKey="value" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none" isAnimationActive={false}>
             {data.map((d) => (
