@@ -1,8 +1,8 @@
 name: Backend CPU inference verification
 on:
   push:
-    branches: [backend-drive-import]
-    paths: ["backend/**", "src/**", "package.json", "bun.lock", ".github/workflows/backend-inference.yml"]
+    branches: [backend-drive-import, fullstack-vercel-preview]
+    paths: ["backend/**", "src/**", "package.json", "bun.lock", "vercel.json", ".github/workflows/backend-inference.yml"]
   workflow_dispatch:
 permissions:
   contents: read

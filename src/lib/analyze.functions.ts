@@ -17,7 +17,7 @@ const inputSchema = z.object({
 export const analyzeWithAI = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ data }): Promise<AIResponse> => {
-    const customUrl = process.env["CUSTOM_BACKEND_URL"];
+    const customUrl = process.env["CUSTOM_BACKEND_URL"] || (process.env["DEEPSENTRY_INTERNAL_URL"] ? new URL("/analyze/sampled", process.env["DEEPSENTRY_INTERNAL_URL"]).href : undefined);
     if (!customUrl) {
       return { visual: null, audio: null, notice: "The trained detection backend is not configured. No model verdict is available." };
     }

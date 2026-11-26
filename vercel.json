@@ -1,0 +1,29 @@
+{
+  "services": {
+    "frontend": {
+      "root": ".",
+      "framework": "tanstack-start",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "detector",
+          "format": "url",
+          "env": "DEEPSENTRY_INTERNAL_URL"
+        }
+      ]
+    },
+    "detector": {
+      "root": "backend",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}
