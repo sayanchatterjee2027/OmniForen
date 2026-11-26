@@ -61,7 +61,8 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
       <div className="grid gap-4 md:grid-cols-2">
         {result.file.kind === "video" && result.visual && <FrameTimeline result={result} />}
         <RealFakeByTrack result={result} />
-        <OverallDonut result={result} />
+        {result.visual && <TrackDonut title={result.file.kind === "image" ? "Image" : "Video"} fake={result.visual.fake} />}
+        {result.audio && <TrackDonut title="Audio" fake={result.audio.fake} />}
         <DetectorBreakdown result={result} />
         <ArtifactRadar result={result} />
       </div>
