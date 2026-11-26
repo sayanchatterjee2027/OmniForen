@@ -22,6 +22,7 @@ export interface VisualAIResult {
   artifacts: Artifact[];
   regions: Region[]; // on the key frame (index keyFrame)
   keyFrame: number;
+  modelGradcam?: string | null;
   summary: string;
 }
 
@@ -55,6 +56,7 @@ export interface HeatmapData {
   height: number;
   regions: Region[];
   frameLabel: string | null;
+  modelGradcam?: string | null;
 }
 
 export interface VisualResult {

@@ -44,8 +44,12 @@ export async function extractFrames(file: File, count = 8, maxDim = 768): Promis
     const frames: ExtractedFrames["frames"] = [];
     for (let i = 0; i < count; i++) {
       const t = Math.min(duration - 0.05, (duration * (i + 0.5)) / count);
-      video.currentTime = Math.max(0, t);
-      await once(video, "seeked").catch(() => undefined);
+      const target = Math.max(0, t);
+      if (Math.abs(video.currentTime - target) > 0.0001) {
+        const seek = once(video, "seeked");
+        video.currentTime = target;
+        await seek;
+      }
       frames.push({ t: Math.max(0, t), canvas: toCanvas(video, width, height, maxDim) });
     }
     return { frames, duration, width, height };

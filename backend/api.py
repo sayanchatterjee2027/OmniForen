@@ -44,7 +44,8 @@ async def guard_requests(request: Request, call_next):
             size = int(raw)
         except ValueError:
             return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
-        if size < 0 or size > MAX_BYTES + 1024 * 1024:
+        limit = 4 * 1024 * 1024 if request.url.path == "/analyze/sampled" else MAX_BYTES + 1024 * 1024
+        if size < 0 or size > limit:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
 
@@ -77,6 +78,57 @@ def infer(kind, path, output_dir):
         if heatmap.parent == output_dir.resolve() and heatmap.is_file():
             data["gradcam"] = "data:image/jpeg;base64," + base64.b64encode(heatmap.read_bytes()).decode("ascii")
     return data
+
+
+@app.post("/analyze/sampled")
+async def analyze_sampled(request: Request):
+    """Adapter for the frontend's bounded JPEG frames and 16 kHz WAV clip."""
+    import binascii
+    if not SLOTS.acquire(blocking=False):
+        raise HTTPException(429, "Detector busy")
+    try:
+        try:
+            raw = await request.body()
+            if len(raw) > 4 * 1024 * 1024:
+                raise HTTPException(413, "Request too large")
+            body = json.loads(raw)
+            if not isinstance(body, dict):
+                raise ValueError()
+            kind, frames, audio = body.get("kind"), body.get("frames"), body.get("audio")
+            counts = {"image": 1, "video": 30, "audio": 0}
+            if kind not in counts or not isinstance(frames, list) or len(frames) != counts[kind]:
+                raise ValueError()
+            if kind == "image" and audio is not None or kind == "audio" and not audio:
+                raise ValueError()
+            if audio is not None and (not isinstance(audio, str) or len(audio) > 2500000):
+                raise ValueError()
+            with tempfile.TemporaryDirectory(prefix="deepsentry-sampled-") as directory:
+                root = Path(directory)
+                paths = []
+                for index, value in enumerate(frames):
+                    limit = 1500000 if kind == "image" else 40000
+                    if not isinstance(value, str) or len(value) > limit or not value.startswith("data:image/jpeg;base64,"):
+                        raise ValueError()
+                    image = base64.b64decode(value.split(",", 1)[1], validate=True)
+                    if not image or not image.startswith(b"\xff\xd8"):
+                        raise ValueError()
+                    path = root / f"frame-{index:02d}.jpg"
+                    path.write_bytes(image)
+                    paths.append(str(path))
+                audio_path = None
+                if audio is not None:
+                    wav = base64.b64decode(audio, validate=True)
+                    if len(wav) < 44 or wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
+                        raise ValueError()
+                    audio_path = root / "audio.wav"
+                    audio_path.write_bytes(wav)
+                manifest = root / "manifest.json"
+                manifest.write_text(json.dumps({"kind": kind, "frames": paths, "audio": str(audio_path) if audio_path else None}))
+                return await run_in_threadpool(infer, "sampled", manifest, root / "output")
+        except (ValueError, TypeError, KeyError, binascii.Error):
+            raise HTTPException(422, "Expected one JPEG for image, exactly 30 JPEGs for video, or a WAV clip for audio")
+    finally:
+        SLOTS.release()
 
 
 @app.post("/analyze/{kind}")

@@ -59,6 +59,16 @@ export function detectKind(file: File): MediaKind | null {
   return null;
 }
 
+// Bound the encoded request so 30 sampled frames and the WAV clip fit
+// within the server-function transport limit.
+function modelFrame(canvas: HTMLCanvasElement): string {
+  for (const [dim, quality] of [[512, 0.75], [384, 0.65], [320, 0.6], [256, 0.5]]) {
+    const encoded = canvasToJpeg(canvas, dim!, quality!);
+    if (encoded.length <= 40_000) return encoded;
+  }
+  throw new Error("A sampled frame could not be compressed within the model upload limit.");
+}
+
 async function sha256(file: File): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(digest))
@@ -104,13 +114,14 @@ export async function runAnalysis(
     aiFrames = [canvasToJpeg(canvas, 1024, 0.9)];
   } else if (kind === "video") {
     onStage("frames");
-    const ex = await extractFrames(file, 8, 768);
+    const ex = await extractFrames(file, 30, 768);
     width = ex.width;
     height = ex.height;
     duration = ex.duration;
     onStage("forensics");
-    for (const f of ex.frames) frames.push({ t: f.t, forensic: await analyzeCanvas(f.canvas) });
-    aiFrames = ex.frames.map((f) => canvasToJpeg(f.canvas, 512, 0.8));
+    const forensicFrames = Array.from({ length: 8 }, (_, i) => ex.frames[Math.round(i * (ex.frames.length - 1) / 7)]!);
+    for (const f of forensicFrames) frames.push({ t: f.t, forensic: await analyzeCanvas(f.canvas) });
+    aiFrames = ex.frames.map((f) => modelFrame(f.canvas));
   }
 
   // Audio track (audio files, and the soundtrack of videos when present)
@@ -159,7 +170,7 @@ export async function runAnalysis(
       temporal = Math.round(100 * Math.min(1, Math.max(0, (d - 0.06) / 0.2)));
     }
     const frameScores: FrameScore[] = frames.map((f, i) => {
-      const aiScore = v ? (v.frameScores[i] ?? v.fakeProbability) : null;
+      const aiScore = v ? (v.frameScores[i] ?? (kind === "image" ? v.fakeProbability : null)) : null;
       return {
         t: +f.t.toFixed(2),
         label: kind === "video" ? ((duration ?? 0) < 60 ? `${f.t.toFixed(1)}s` : fmtTime(f.t)) : "Image",
@@ -203,6 +214,7 @@ export async function runAnalysis(
         width: key.forensic.canvas.width,
         height: key.forensic.canvas.height,
         regions,
+        modelGradcam: v?.modelGradcam ?? null,
         frameLabel: kind === "video" ? `Frame at ${fmtTime(key.t)}` : null,
       },
     };

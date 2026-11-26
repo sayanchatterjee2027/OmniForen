@@ -34,6 +34,14 @@ function pick(o: Record<string, unknown>, ...keys: string[]): unknown {
 }
 
 function fakeProbability(o: Record<string, unknown>): number {
+  // FastAPI returns fractional probabilities in the explicit "fake" field.
+  if (o["fake"] !== undefined) {
+    const n = o["fake"];
+    if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 1) {
+      throw new Error("Invalid trained-model probability");
+    }
+    return n * 100;
+  }
   const direct = pick(o, "fake_probability", "fakeProbability", "fake_score", "score", "probability");
   if (direct !== undefined) return prob(direct);
   const label = String(pick(o, "label", "verdict", "prediction") ?? "").toLowerCase();
@@ -41,7 +49,7 @@ function fakeProbability(o: Record<string, unknown>): number {
   if (label.includes("fake") || label.includes("manipulat") || label.includes("synthetic")) return conf;
   if (label.includes("real") || label.includes("authentic") || label.includes("genuine"))
     return 100 - conf;
-  return 0;
+  throw new Error("Backend reply did not contain a detection probability");
 }
 
 function parseArtifacts(v: unknown): Artifact[] {
@@ -83,6 +91,7 @@ function asRecord(v: unknown): Record<string, unknown> | null {
 }
 
 function parseVisual(root: Record<string, unknown>, frameCount: number): VisualAIResult | null {
+  if ("visual" in root && !asRecord(root["visual"])) throw new Error("Missing visual model result");
   const o = asRecord(pick(root, "visual", "image", "video", "frames_result")) ?? root;
   const fake = fakeProbability(o);
   const frameScoresRaw = pick(o, "frame_scores", "frameScores", "per_frame");
@@ -97,13 +106,17 @@ function parseVisual(root: Record<string, unknown>, frameCount: number): VisualA
     fakeProbability: fake,
     frameScores,
     keyFrame,
+    modelGradcam: typeof root["gradcam"] === "string" && root["gradcam"].startsWith("data:image/jpeg;base64,")
+      ? root["gradcam"]
+      : null,
     artifacts: parseArtifacts(o["artifacts"]),
     regions: parseRegions(pick(o, "regions", "boxes", "bounding_boxes")),
-    summary: String(pick(o, "summary", "explanation", "reason") ?? "").slice(0, 600),
+    summary: String(pick(o, "summary", "explanation", "reason") ?? (o["fake"] !== undefined ? "Trained visual classifier score from the supplied face frame(s). Grad-CAM, when available, explains the first face crop; it does not prove manipulation." : "")).slice(0, 600),
   };
 }
 
 function parseAudio(root: Record<string, unknown>): AudioAIResult | null {
+  if ("audio" in root && !asRecord(root["audio"])) throw new Error("Missing audio model result");
   const o = asRecord(pick(root, "audio", "voice", "speech")) ?? root;
   return {
     fakeProbability: fakeProbability(o),
@@ -137,7 +150,7 @@ export async function analyzeWithCustomBackend(
       ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
     },
     body: JSON.stringify(input),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(300_000),
     redirect: "manual",
   });
   if (!res.ok) throw new Error(`Custom backend replied ${res.status}`);

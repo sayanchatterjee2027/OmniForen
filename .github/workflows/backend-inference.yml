@@ -2,7 +2,7 @@ name: Backend CPU inference verification
 on:
   push:
     branches: [backend-drive-import]
-    paths: ["backend/**", ".github/workflows/backend-inference.yml"]
+    paths: ["backend/**", "src/**", "package.json", "bun.lock", ".github/workflows/backend-inference.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,3 +46,12 @@ jobs:
         with:
           name: resolved-cpu-dependencies
           path: backend/resolved-dependencies.txt
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build

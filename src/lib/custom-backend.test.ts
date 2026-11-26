@@ -49,3 +49,20 @@ describe("parseCustomBackendReply", () => {
     expect(() => parseCustomBackendReply("nope", imgInput)).toThrow();
   });
 });
+
+
+describe("DeepSentry FastAPI replies", () => {
+  it("reads the trained model fractional fake probability and Grad-CAM", () => {
+    const r = parseCustomBackendReply(
+      { visual: { fake: 0.73, real: 0.27 }, audio: null, gradcam: "data:image/jpeg;base64,abc" },
+      imgInput,
+    );
+    expect(r.visual?.fakeProbability).toBe(73);
+    expect(r.visual?.modelGradcam).toBe("data:image/jpeg;base64,abc");
+  });
+  it("rejects missing or invalid trained model probabilities rather than reporting real", () => {
+    expect(() => parseCustomBackendReply({ visual: null }, imgInput)).toThrow();
+    expect(() => parseCustomBackendReply({ visual: { fake: 1.5 } }, imgInput)).toThrow();
+    expect(() => parseCustomBackendReply({ visual: {} }, imgInput)).toThrow();
+  });
+});

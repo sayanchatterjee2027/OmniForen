@@ -98,6 +98,18 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
           </div>
         </div>
       </div>
+      {h.modelGradcam && (
+        <figure className="mt-5 rounded-lg border border-border p-4">
+          <figcaption className="mb-3 text-sm">
+            <strong>Model Grad-CAM — first detected face crop</strong>
+            <p className="mt-1 text-muted-foreground">
+              Highlights the regions influencing the classifier's fake score, not confirmed edits.
+              This is separate from the browser forensic heatmap above.
+            </p>
+          </figcaption>
+          <img src={h.modelGradcam} alt="Model Grad-CAM face crop" className="mx-auto w-full max-w-xs rounded-md" />
+        </figure>
+      )}
     </section>
   );
 }

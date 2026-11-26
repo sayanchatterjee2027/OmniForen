@@ -83,3 +83,29 @@ def test_real_api_inference(client, media, kind, fixture, mode):
         assert cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) is not None
     if kind == "audio" or fixture == "combined":
         assert_scores(result["audio"])
+
+
+def test_sampled_rejects_eight_frames(client):
+    response = client.post("/analyze/sampled", json={"kind": "video", "frames": ["x"] * 8, "audio": None})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("kind", ["image", "video", "audio"])
+def test_sampled_frontend_api(client, media, kind):
+    frame = cv2.imread(str(media["image"]))
+    frame = cv2.resize(frame, (320, 320))
+    ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 60])
+    assert ok
+    encoded = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")
+    assert len(encoded) <= 40000
+    frames = [encoded] * (30 if kind == "video" else 1 if kind == "image" else 0)
+    audio = base64.b64encode(media["audio"].read_bytes()).decode("ascii") if kind != "image" else None
+    response = client.post("/analyze/sampled", json={"kind": kind, "frames": frames, "audio": audio})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert_scores(result["final"])
+    if kind != "audio":
+        assert_scores(result["visual"])
+        assert result["gradcam"].startswith("data:image/jpeg;base64,")
+    if kind != "image":
+        assert_scores(result["audio"])
