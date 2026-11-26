@@ -26,17 +26,16 @@ import { useId, useState, type ReactNode } from "react";
 
 const GLASS = { real: "#16C65B", fake: "#EF243B", warn: "#F59E0B" } as const;
 function useGlassId() { return useId().replace(/[^a-zA-Z0-9_-]/g, ""); }
-function GlassDefs({ id }: { id: string }) {
-  return <defs>{([
+function glassDefs(id: string) {
+  return <defs key={id}>{([
     ["real", "#42ED88", GLASS.real, "#087B3C"],
     ["fake", "#FF6570", GLASS.fake, "#B00924"],
     ["warn", "#FFD166", GLASS.warn, "#B45309"],
   ] as const).map(([tone, light, mid, dark]) => (
-    <linearGradient key={tone} id={`${id}-${tone}`} x1="0" y1="0" x2="0.2" y2="1">
+    <linearGradient key={tone} id={`${id}-${tone}`} x1="0%" y1="0%" x2="20%" y2="100%">
       <stop offset="0%" stopColor={light} />
-      <stop offset="12%" stopColor={light} stopOpacity={0.85} />
       <stop offset="35%" stopColor={mid} />
-      <stop offset="100%" stopColor={dark} stopOpacity={0.96} />
+      <stop offset="100%" stopColor={dark} />
     </linearGradient>
   ))}</defs>;
 }
@@ -62,10 +61,10 @@ const tooltipStyle = {
 
 export function ChartCard({ title, eyebrow, children, className }: { title: string; eyebrow: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`panel print-avoid-break min-w-0 p-5 backdrop-blur-xl ${className ?? ""}`}>
+    <div className={`panel print-avoid-break min-w-0 p-5 ${className ?? ""}`}>
       <p className="eyebrow">{eyebrow}</p>
       <h4 className="mt-1 font-display text-base font-semibold">{title}</h4>
-      <div className="mt-4 h-64">{children}</div>
+      <div className="mt-4 h-64 min-w-0 w-full">{children}</div>
     </div>
   );
 }
@@ -79,7 +78,7 @@ export function RealFakeByTrack({ result }: { result: AnalysisResult }) {
     <ChartCard eyebrow="Score comparison" title="Real vs fake by track">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
-          <GlassDefs id={id} />
+          {glassDefs(id)}
           <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="3 3" />
           <XAxis type="number" domain={[0, 100]} unit="%" {...axis} />
           <YAxis type="category" dataKey="name" width={70} {...axis} />
@@ -119,7 +118,7 @@ export function AuthenticityDonut({ result }: { result: AnalysisResult }) {
       )}
       <ResponsiveContainer width="100%" height={hasBoth ? "85%" : "100%"}>
         <PieChart>
-          <GlassDefs id={id} />
+          {glassDefs(id)}
           <Pie data={data} dataKey="value" innerRadius="58%" outerRadius="85%" paddingAngle={2} cornerRadius={5} stroke="#ffffff50" strokeWidth={1} isAnimationActive={false}>
             {data.map((d) => (
               <Cell key={d.name} fill={glassFill(id, d.name === "Real" ? "real" : "fake")} />
@@ -155,7 +154,7 @@ export function DetectorBreakdown({ result }: { result: AnalysisResult }) {
     <ChartCard eyebrow="Detectors" title="Supporting signal indicators (0–100)">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ right: 8 }}>
-          <GlassDefs id={id} />
+          {glassDefs(id)}
           <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
           <XAxis dataKey="name" {...axis} interval={0} angle={-25} textAnchor="end" height={50} />
           <YAxis domain={[0, 100]} {...axis} width={30} />
@@ -201,7 +200,7 @@ export function ArtifactRadar({ result }: { result: AnalysisResult }) {
     <ChartCard eyebrow="Artifacts" title="Manipulation fingerprint">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} outerRadius="70%">
-          <GlassDefs id={id} />
+          {glassDefs(id)}
           <PolarGrid stroke="var(--border)" />
           <PolarAngleAxis dataKey="name" tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
