@@ -1,0 +1,10 @@
+# Linux CPU inference, Python 3.11. Direct pins; CI records resolved versions.
+tensorflow-cpu==2.20.0
+keras==3.11.3
+h5py==3.14.0
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+mtcnn==1.0.0
+fastapi==0.115.12
+uvicorn==0.34.2
+python-multipart==0.0.20

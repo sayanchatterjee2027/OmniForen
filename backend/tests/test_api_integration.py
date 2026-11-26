@@ -1,0 +1,85 @@
+"""Network-enabled integration tests: real checkpoints, no mocked detector."""
+import base64
+import os
+import subprocess
+import wave
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from skimage import data
+
+from api import app
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setenv("DEEPSENTRY_API_KEY", "ci-only-token")
+    monkeypatch.setenv("DEEPSENTRY_REQUIRE_AUTH", "1")
+    return TestClient(app, headers={"Authorization": "Bearer ci-only-token"})
+
+
+@pytest.fixture(scope="module")
+def media(tmp_path_factory):
+    root = tmp_path_factory.mktemp("media")
+    image = root / "face.jpg"
+    frame = cv2.cvtColor(data.astronaut(), cv2.COLOR_RGB2BGR)
+    assert cv2.imwrite(str(image), frame)
+    video = root / "face.mp4"
+    # A static face repeated for a pipeline smoke test, not a temporal accuracy test.
+    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"mp4v"), 10, (frame.shape[1], frame.shape[0]))
+    assert writer.isOpened()
+    for _ in range(40):
+        writer.write(frame)
+    writer.release()
+    audio = root / "tone.wav"
+    samples = (np.sin(2 * np.pi * 440 * np.arange(80000) / 16000) * 10000).astype("<i2")
+    with wave.open(str(audio), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(16000)
+        out.writeframes(samples.tobytes())
+    combined = root / "combined.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-i", str(audio), "-c:v", "copy", "-c:a", "aac", "-shortest", str(combined)], check=True)
+    return {"image": image, "video": video, "audio": audio, "combined": combined}
+
+
+def assert_scores(scores):
+    assert 0 <= scores["fake"] <= 1
+    assert 0 <= scores["real"] <= 1
+    assert scores["real"] + scores["fake"] == pytest.approx(1.0, abs=1e-5)
+
+
+def test_health_and_auth(client):
+    assert client.get("/health").json()["checkpoints_present"] is True
+    response = client.post("/analyze/audio", headers={"Authorization": "Bearer wrong"}, files={"file": ("x.wav", b"x")})
+    assert response.status_code == 401
+    assert client.post("/analyze/audio", files={"file": ("x.exe", b"x")}).status_code == 415
+    assert client.post("/analyze/audio", files={"file": ("x.wav", b"")}).status_code == 400
+
+
+@pytest.mark.parametrize("kind,fixture,mode", [
+    ("image", "image", "VISUAL-ONLY"),
+    ("video", "video", "VISUAL-ONLY"),
+    ("audio", "audio", "AUDIO-ONLY"),
+    ("video", "combined", "MULTIMODAL"),
+])
+def test_real_api_inference(client, media, kind, fixture, mode):
+    path = media[fixture]
+    with path.open("rb") as handle:
+        response = client.post(f"/analyze/{kind}", files={"file": (path.name, handle)})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["mode"] == mode
+    assert_scores(result["final"])
+    if kind != "audio":
+        assert_scores(result["visual"])
+        assert result["gradcam"].startswith("data:image/jpeg;base64,")
+        raw = base64.b64decode(result["gradcam"].split(",", 1)[1], validate=True)
+        assert cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) is not None
+    if kind == "audio" or fixture == "combined":
+        assert_scores(result["audio"])

@@ -2,13 +2,15 @@
 import base64
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile, Request
+from starlette.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parent
@@ -22,11 +24,36 @@ TYPES = {
 }
 app = FastAPI(title="DeepSentry detection API")
 
+# Local development may omit the token; production container requires it.
+@app.middleware("http")
+async def guard_requests(request: Request, call_next):
+    if request.url.path.startswith("/analyze"):
+        token = os.environ.get("DEEPSENTRY_API_KEY")
+        if os.environ.get("DEEPSENTRY_REQUIRE_AUTH") == "1" and not token:
+            return JSONResponse({"detail": "Server authentication not configured"}, status_code=503)
+        if token and not secrets.compare_digest(
+            request.headers.get("authorization", "").encode(), ("Bearer " + token).encode()
+        ):
+            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+        # Require a bounded Content-Length for inference endpoints; the reverse
+        # proxy must also cap bodies, including chunked requests.
+        raw = request.headers.get("content-length")
+        if raw is None:
+            return JSONResponse({"detail": "Content-Length required"}, status_code=411)
+        try:
+            size = int(raw)
+        except ValueError:
+            return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
+        if size < 0 or size > MAX_BYTES + 1024 * 1024:
+            return JSONResponse({"detail": "Request too large"}, status_code=413)
+    return await call_next(request)
+
 
 @app.get("/health")
 def health():
     required = ["models/model.h5", "models/temporal_lstm_model.h5", "aasist/models/weights/AASIST-L.pth"]
-    return {"status": "ok", "checkpoints_present": all((ROOT / p).is_file() for p in required), "inference_verified": False}
+    present = all((ROOT / p).is_file() for p in required)
+    return JSONResponse({"status": "ok" if present else "missing_checkpoints", "checkpoints_present": present}, status_code=200 if present else 503)
 
 
 def infer(kind, path, output_dir):

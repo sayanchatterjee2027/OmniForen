@@ -1,0 +1,14 @@
+.venv
+venv
+*_venv
+__pycache__
+**/__pycache__
+.pytest_cache
+.env
+.env.*
+data
+results
+test_videos
+test_audio
+multimodal/temp_audio.wav
+multimodal/gradcam_results
