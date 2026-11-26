@@ -9,9 +9,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  /* One formal type family for headings, body, numbers, labels and reports.
+     Keep the legacy utility names so existing component layout is preserved. */
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -180,10 +182,18 @@ html:not(.dark) {
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
   }
-  h1, h2, h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.02em;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+  button, input, select, textarea, code, pre, kbd, samp {
+    font-family: var(--font-sans);
+  }
+  .recharts-wrapper, .recharts-text, .recharts-tooltip-wrapper,
+  .recharts-legend-wrapper, [data-sonner-toaster] {
+    font-family: var(--font-sans);
   }
 }
 
@@ -212,9 +222,10 @@ html:not(.dark) {
   box-shadow: var(--shadow-panel);
 }
 @utility eyebrow {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.7rem;
-  letter-spacing: 0.18em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
