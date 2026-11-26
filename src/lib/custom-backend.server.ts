@@ -1,4 +1,4 @@
-import type { AIResponse, Artifact, AudioAIResult, Region, VisualAIResult } from "./analysis-types";
+import type { AIResponse, Artifact, AudioAIResult, ModelAttribution, Region, VisualAIResult } from "./analysis-types";
 
 /**
  * Adapter for the team's own detection backend (ResNet-50 + LSTM + AASIST-L).
@@ -90,6 +90,19 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
+function parseAttribution(o: Record<string, unknown>): ModelAttribution | null {
+  const map = o["gradcam_map"];
+  const box = asRecord(o["gradcam_box"]);
+  if (!Array.isArray(map) || map.length < 1 || map.length > 64 || !box) return null;
+  const cols = Array.isArray(map[0]) ? map[0].length : 0;
+  if (!cols || cols > 64 || !map.every(row => Array.isArray(row) && row.length === cols &&
+    row.every(v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1))) return null;
+  const { x, y, w, h } = box;
+  if (typeof x !== "number" || typeof y !== "number" || typeof w !== "number" || typeof h !== "number" ||
+    ![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 1.000001 || y + h > 1.000001) return null;
+  return { map: map as number[][], box: { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) } };
+}
+
 function parseVisual(root: Record<string, unknown>, frameCount: number): VisualAIResult | null {
   if ("visual" in root && !asRecord(root["visual"])) throw new Error("Missing visual model result");
   const o = asRecord(pick(root, "visual", "image", "video", "frames_result")) ?? root;
@@ -104,6 +117,7 @@ function parseVisual(root: Record<string, unknown>, frameCount: number): VisualA
   );
   return {
     fakeProbability: fake,
+    modelAttribution: parseAttribution(o),
     frameScores,
     keyFrame,
     modelGradcam: typeof root["gradcam"] === "string" && root["gradcam"].startsWith("data:image/jpeg;base64,")

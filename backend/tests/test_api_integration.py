@@ -108,6 +108,15 @@ def test_sampled_frontend_api(client, media, kind):
     if kind != "audio":
         assert_scores(result["visual"])
         assert result["gradcam"].startswith("data:image/jpeg;base64,")
+        visual = result["visual"]
+        grid = np.asarray(visual["gradcam_map"])
+        assert grid.shape == (7, 7)
+        assert np.isfinite(grid).all() and (grid >= 0).all() and (grid <= 1).all()
+        box = visual["gradcam_box"]
+        assert 0 <= box["x"] < 1 and 0 <= box["y"] < 1
+        assert 0 < box["w"] <= 1 and 0 < box["h"] <= 1
+        assert box["x"] + box["w"] <= 1.000001 and box["y"] + box["h"] <= 1.000001
+        assert visual["key_frame"] == 0
     if kind != "image":
         assert_scores(result["audio"])
 

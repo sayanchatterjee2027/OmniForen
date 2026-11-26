@@ -57,7 +57,7 @@ def prediction_scores(model, features):
     return {"real": float(prediction[0, 0]), "fake": float(prediction[0, 1])}
 
 
-def attach_gradcam(result, face, preprocessed, resnet, model, features, output_dir):
+def attach_gradcam(result, face, preprocessed, resnet, model, features, output_dir, face_box=None):
     if output_dir is None:
         return result
     try:
@@ -67,6 +67,11 @@ def attach_gradcam(result, face, preprocessed, resnet, model, features, output_d
         output_path = output_dir / "gradcam_frame_01.jpg"
         create_gradcam_overlay(face, heatmap, str(output_path))
         result["gradcam"] = str(output_path.resolve())
+        if face_box is not None:
+            # Exact analysed crop and the unmodified normalized activation grid.
+            result["gradcam_map"] = heatmap.tolist()
+            result["gradcam_box"] = face_box
+            result["key_frame"] = 0
     except Exception as exc:
         warnings.warn(f"Grad-CAM unavailable: {exc}", RuntimeWarning)
         result["gradcam"] = None
@@ -94,7 +99,9 @@ def detect_image(image_path, output_dir=None):
         raise RuntimeError("Unexpected ResNet feature shape")
     model = load_classifier(IMAGE_MODEL_PATH, 1)
     result = prediction_scores(model, features[np.newaxis, ...])
-    return attach_gradcam(result, face, batch[0], resnet, model, features, output_dir)
+    box = {"x": x / frame.shape[1], "y": y / frame.shape[0],
+           "w": crop.shape[1] / frame.shape[1], "h": crop.shape[0] / frame.shape[0]}
+    return attach_gradcam(result, face, batch[0], resnet, model, features, output_dir, box)
 
 
 def detect_visual(video_path, output_dir=None):

@@ -76,3 +76,10 @@ it("keeps disagreeing model probabilities separate without requiring any final s
   expect(result).not.toHaveProperty("modelFinal");
   expect(parseCustomBackendReply({ ...response, final: { fake: 0.81 } }, input)).toEqual(result);
 });
+
+it("preserves valid model attribution coordinates and rejects malformed grids", () => {
+  const box = { x: .2, y: .1, w: .4, h: .6 };
+  const visual = { fake: .73, gradcam_map: [[0,.8],[.3,1]], gradcam_box: box };
+  expect(parseCustomBackendReply({visual},imgInput).visual?.modelAttribution).toEqual({map:visual.gradcam_map,box});
+  expect(parseCustomBackendReply({visual:{...visual,gradcam_map:[[2]]}},imgInput).visual?.modelAttribution).toBeNull();
+});

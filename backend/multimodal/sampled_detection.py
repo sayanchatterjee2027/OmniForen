@@ -17,6 +17,7 @@ def detect_sampled_video(paths, output_dir):
         raise ValueError("Exactly 30 sampled frames are required")
     resnet, detector, preprocess_input = visual_components()
     faces = []
+    first_box = None
     for index, path in enumerate(paths):
         frame = cv2.imread(str(path))
         if frame is None:
@@ -29,6 +30,9 @@ def detect_sampled_video(paths, output_dir):
         crop = frame[y:min(frame.shape[0], y + h), x:min(frame.shape[1], x + w)]
         if w <= 0 or h <= 0 or crop.size == 0:
             raise ValueError("Invalid sampled face crop")
+        if index == 0:
+            first_box = {"x": x / frame.shape[1], "y": y / frame.shape[0],
+                         "w": crop.shape[1] / frame.shape[1], "h": crop.shape[0] / frame.shape[0]}
         faces.append(cv2.resize(crop, (224, 224)))
     original = np.array(faces, dtype=np.float32)
     batch = preprocess_input(original.copy())
@@ -37,7 +41,7 @@ def detect_sampled_video(paths, output_dir):
         raise RuntimeError("Unexpected sampled feature shape")
     model = load_classifier(VISUAL_MODEL_PATH, SEQUENCE_LENGTH)
     result = prediction_scores(model, features[np.newaxis, ...])
-    return attach_gradcam(result, original[0], batch[0], resnet, model, features, output_dir)
+    return attach_gradcam(result, original[0], batch[0], resnet, model, features, output_dir, first_box)
 
 
 def analyze_sampled(manifest, output_dir):

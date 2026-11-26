@@ -213,7 +213,7 @@ export function renderHeatmap(frame: ForensicFrame, regions: Region[]): string {
     img.data[p] = r;
     img.data[p + 1] = g;
     img.data[p + 2] = b;
-    img.data[p + 3] = Math.round(255 * (0.22 + 0.68 * v));
+    img.data[p + 3] = Math.round(255 * 0.85 * v);
   }
   sctx.putImageData(img, 0, 0);
 

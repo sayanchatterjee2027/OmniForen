@@ -17,6 +17,7 @@ import {
   resample,
 } from "./audio";
 import {
+  BLOCK,
   type ForensicFrame,
   analyzeCanvas,
   canvasToJpeg,
@@ -26,6 +27,7 @@ import {
   toCanvas,
 } from "./image";
 import { extractFrames } from "./video";
+import { activationRegions, renderModelAttribution } from "./attribution";
 
 export type Stage = "reading" | "frames" | "forensics" | "audio" | "ai" | "scoring";
 
@@ -174,11 +176,16 @@ export async function runAnalysis(
     });
     const meanForensic = frames.reduce((a, f) => a + f.forensic.forensic, 0) / frames.length;
     const forensic = Math.round(temporal === null ? meanForensic : 0.75 * meanForensic + 0.25 * temporal);
-    const keyIdx = v
+    const keyIdx = v?.modelAttribution ? 0 : v
       ? v.keyFrame
       : frameScores.reduce((best, f, i, arr) => (f.fake > arr[best]!.fake ? i : best), 0);
     const key = frames[keyIdx] ?? frames[0]!;
-    const regions = v?.regions ?? [];
+    const pixel = key.forensic;
+    const pixelMap = Array.from({ length: pixel.rows }, (_, y) => Array.from(pixel.heat.slice(y * pixel.cols, (y + 1) * pixel.cols)));
+    const regions = activationRegions(pixelMap, { x: 0, y: 0, w: Math.min(1, pixel.cols * BLOCK / pixel.canvas.width), h: Math.min(1, pixel.rows * BLOCK / pixel.canvas.height) }, 0.7, "Pixel anomaly");
+    const attribution = v?.modelAttribution ?? null;
+    const modelRegions = attribution ? activationRegions(attribution.map, attribution.box, 0.7, "High activation") : [];
+    const modelHasSignal = attribution?.map.some(row => row.some(value => value > 0)) ?? false;
     const ela = Math.round(frames.reduce((a, f) => a + f.forensic.elaScore, 0) / frames.length);
     const noise = Math.round(frames.reduce((a, f) => a + f.forensic.noiseScore, 0) / frames.length);
     const artifacts = v?.artifacts.length
@@ -202,12 +209,15 @@ export async function runAnalysis(
         "Trained visual model prediction; browser forensic checks are supporting indicators only.",
       heatmap: {
         original: key.forensic.canvas.toDataURL("image/jpeg", 0.9),
-        heat: renderHeatmap(key.forensic, regions),
+        heat: renderHeatmap(key.forensic, []),
         ela: key.forensic.elaCanvas.toDataURL("image/jpeg", 0.85),
         width: key.forensic.canvas.width,
         height: key.forensic.canvas.height,
         regions,
         modelGradcam: v?.modelGradcam ?? null,
+        modelHeat: attribution ? renderModelAttribution(attribution, pixel.canvas.width, pixel.canvas.height) : null,
+        modelRegions,
+        modelHasSignal,
         frameLabel: kind === "video" ? `Frame at ${fmtTime(key.t)}` : null,
       },
     };

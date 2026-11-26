@@ -16,6 +16,11 @@ export interface Region {
 }
 
 /** What the AI reviewer returns for still images / video frames. */
+export interface ModelAttribution {
+  map: number[][]; // normalized positive Grad-CAM contributions, not fake probabilities
+  box: { x: number; y: number; w: number; h: number }; // normalized first analysed frame crop
+}
+
 export interface VisualAIResult {
   fakeProbability: number; // 0-100
   frameScores: number[]; // per submitted frame, 0-100
@@ -23,6 +28,7 @@ export interface VisualAIResult {
   regions: Region[]; // on the key frame (index keyFrame)
   keyFrame: number;
   modelGradcam?: string | null;
+  modelAttribution?: ModelAttribution | null;
   summary: string;
 }
 
@@ -57,6 +63,9 @@ export interface HeatmapData {
   regions: Region[];
   frameLabel: string | null;
   modelGradcam?: string | null;
+  modelHeat?: string | null;
+  modelRegions?: Region[];
+  modelHasSignal?: boolean;
 }
 
 export interface VisualResult {
