@@ -5,7 +5,7 @@ import { fmtBytes, fmtDate } from "@/lib/format";
 import { printReport } from "@/lib/print";
 import { Logo } from "../SiteHeader";
 import { AudioPanel } from "./AudioPanel";
-import { ArtifactRadar, DetectorBreakdown, FrameTimeline, OverallDonut, RealFakeByTrack } from "./Charts";
+import { ArtifactRadar, DetectorBreakdown, FrameTimeline, TrackDonut, RealFakeByTrack } from "./Charts";
 import { CybercrimeDialog } from "./CybercrimeDialog";
 import { HeatmapViewer } from "./HeatmapViewer";
 import { MetricsGrid } from "./MetricsGrid";
@@ -69,7 +69,7 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
       {result.audio && <AudioPanel audio={result.audio} />}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        DeepSentry uses the trained model probabilities and strict 60:40 video/audio fusion. On-device compression, noise and voice checks are supporting indicators only. Scores are
+        DeepSentry reports the trained visual and audio model probabilities independently. On-device compression, noise and voice checks are supporting indicators only. Scores are
         probabilistic indicators, not legal proof — keep the original file and this report as evidence.
       </p>
     </div>

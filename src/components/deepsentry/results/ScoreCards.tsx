@@ -1,4 +1,4 @@
-import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
+import { AudioLines, Film, Image as ImageIcon } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_TEXT, toneFor } from "@/lib/format";
 import { VERDICT_LABEL, realScore, verdictFor, percent } from "@/lib/scoring";
@@ -38,19 +38,7 @@ export function buildScoreCards(result: AnalysisResult): CardSpec[] {
       ai: result.audio?.ai ?? null,
       local: result.audio?.acoustic ?? null,
       localLabel: "Acoustic checks (supporting)",
-      ...(result.audio ? {} : { note: "No audible soundtrack found in this file." }),
-    });
-  }
-  if (result.file.kind === "video") {
-    cards.push({
-      key: "combined",
-      title: "Both (video + audio)",
-      icon: Layers,
-      fake: result.combined,
-      ai: null,
-      local: null,
-      localLabel: "",
-      note: result.audio ? "Video weighted 60%, audio 40%." : "Video only — no audio track.",
+      ...(result.audio ? {} : { note: "No audio model result available." }),
     });
   }
   return cards;
@@ -67,7 +55,7 @@ function Bar({ value, className }: { value: number; className: string }) {
 export function ScoreCards({ result }: { result: AnalysisResult }) {
   const cards = buildScoreCards(result);
   return (
-    <div className={cn("grid gap-4", cards.length === 3 ? "md:grid-cols-3" : cards.length === 2 ? "md:grid-cols-2" : "")}>
+    <div className={cn("grid gap-4", cards.length === 2 ? "md:grid-cols-2" : "")}>
       {cards.map((c) => {
         const Icon = c.icon;
         const tone = c.fake !== null ? toneFor(c.fake) : "real";

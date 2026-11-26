@@ -38,7 +38,6 @@ export interface AIResponse {
   visual: VisualAIResult | null;
   audio: AudioAIResult | null;
   notice: string | null;
-  modelFinal?: number; // authoritative trained backend fake probability, 0-100
 }
 
 export interface FrameScore {
@@ -113,10 +112,6 @@ export interface AnalysisResult {
   file: FileInfo;
   visual: VisualResult | null;
   audio: AudioResult | null;
-  combined: number;
-  verdict: Verdict;
-  confidence: number;
-  agreement: number | null;
   processingMs: number;
   framesAnalyzed: number;
   aiNotice: string | null;

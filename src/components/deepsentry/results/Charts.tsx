@@ -69,13 +69,13 @@ export function RealFakeByTrack({ result }: { result: AnalysisResult }) {
   );
 }
 
-export function OverallDonut({ result }: { result: AnalysisResult }) {
+export function TrackDonut({ title, fake }: { title: string; fake: number }) {
   const data = [
-    { name: "Real", value: realScore(result.combined), color: "var(--real)" },
-    { name: "Fake", value: result.combined, color: "var(--fake)" },
+    { name: "Real", value: realScore(fake), color: "var(--real)" },
+    { name: "Fake", value: fake, color: "var(--fake)" },
   ];
   return (
-    <ChartCard eyebrow="Overall" title="Authenticity split">
+    <ChartCard eyebrow="Model score" title={title + " authenticity split"}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie data={data} dataKey="value" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none" isAnimationActive={false}>

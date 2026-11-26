@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "DeepSentry — Deepfake Detector" },
       {
         property: "og:description",
-        content: "Real vs fake scores for video, audio and both, with heatmaps, metrics and a printable evidence report.",
+        content: "Independent real vs fake scores for video and audio, with heatmaps, metrics and a printable evidence report.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

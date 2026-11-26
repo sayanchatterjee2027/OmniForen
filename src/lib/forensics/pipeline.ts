@@ -7,12 +7,6 @@ import type {
   VisualResult,
 } from "../analysis-types";
 import {
-  agreementFor,
-  verifiedModelScore,
-  confidenceFor,
-  verdictFor,
-} from "../scoring";
-import {
   AI_RATE,
   ANALYSIS_RATE,
   MAX_AI_SECONDS,
@@ -154,7 +148,6 @@ export async function runAnalysis(
   if (aiRes.notice || (kind !== "audio" && !aiRes.visual) || ((kind === "audio" || wav !== null) && !aiRes.audio)) {
     throw new Error(aiRes.notice ?? "Required trained-model prediction is unavailable.");
   }
-  const combined = verifiedModelScore(aiRes.visual?.fakeProbability ?? null, aiRes.audio?.fakeProbability ?? null, aiRes.modelFinal);
 
   onStage("scoring");
 
@@ -251,16 +244,6 @@ export async function runAnalysis(
     };
   }
 
-  const aiScores = [visual?.ai, audio?.ai].filter((x): x is number => typeof x === "number");
-  const localScores = [visual?.forensic, audio?.acoustic].filter((x): x is number => typeof x === "number");
-  const agreement =
-    aiScores.length && localScores.length
-      ? agreementFor(
-          aiScores.reduce((a, b) => a + b, 0) / aiScores.length,
-          localScores.reduce((a, b) => a + b, 0) / localScores.length,
-        )
-      : null;
-
   const date = new Date();
   const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
   return {
@@ -269,10 +252,6 @@ export async function runAnalysis(
     file: { name: file.name, type: file.type || kind, size: file.size, kind, sha256: hash, width, height, duration },
     visual,
     audio,
-    combined,
-    verdict: verdictFor(combined),
-    confidence: confidenceFor(combined),
-    agreement,
     processingMs: Math.round(performance.now() - started),
     framesAnalyzed: frames.length,
     aiNotice: aiRes.notice,

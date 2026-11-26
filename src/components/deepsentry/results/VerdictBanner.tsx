@@ -1,7 +1,7 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_SOFT, TONE_TEXT, TONE_VAR, toneFor } from "@/lib/format";
-import { VERDICT_LABEL, realScore, percent } from "@/lib/scoring";
+import { VERDICT_LABEL, realScore, percent, verdictFor, confidenceFor } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 function Ring({ value, color }: { value: number; color: string }) {
@@ -24,44 +24,53 @@ function Ring({ value, color }: { value: number; color: string }) {
   );
 }
 
-export function VerdictBanner({ result }: { result: AnalysisResult }) {
-  const tone = toneFor(result.combined);
+function TrackVerdict({ name, fake, summary, caseId }: { name: string; fake: number; summary: string; caseId: string }) {
+  const tone = toneFor(fake);
   const Icon = tone === "real" ? ShieldCheck : tone === "warn" ? AlertTriangle : ShieldAlert;
-  const summary = result.visual?.summary ?? result.audio?.summary ?? "";
   return (
     <div className={cn("print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
         <div className="relative shrink-0">
-          <Ring value={result.combined} color={TONE_VAR[tone]} />
+          <Ring value={fake} color={TONE_VAR[tone]} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className={cn("font-display text-4xl font-bold", TONE_TEXT[tone])}>{percent(result.combined)}%</div>
+              <div className={cn("font-display text-4xl font-bold", TONE_TEXT[tone])}>{percent(fake)}%</div>
               <div className="eyebrow">fake score</div>
             </div>
           </div>
         </div>
         <div className="min-w-0 flex-1">
           <div className={cn("flex items-center gap-2 font-mono text-xs uppercase tracking-widest", TONE_TEXT[tone])}>
-            <Icon className="size-4" /> Verdict
+            <Icon className="size-4" /> {name} verdict
           </div>
-          <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{VERDICT_LABEL[result.verdict]}</h2>
+          <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{VERDICT_LABEL[verdictFor(fake)]}</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{summary}</p>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
             <span className="rounded-full border border-real/40 bg-real/10 px-3 py-1 text-real">
-              Real {percent(realScore(result.combined))}%
+              Real {percent(realScore(fake))}%
             </span>
             <span className="rounded-full border border-fake/40 bg-fake/10 px-3 py-1 text-fake">
-              Fake {percent(result.combined)}%
+              Fake {percent(fake)}%
             </span>
             <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
-              Decision margin {result.confidence}%
+              Decision margin {confidenceFor(fake)}%
             </span>
             <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
-              Case {result.caseId}
+              Case {caseId}
             </span>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function VerdictBanner({ result }: { result: AnalysisResult }) {
+  return (
+    <div className="space-y-4">
+      {result.visual && <TrackVerdict name={result.file.kind === "image" ? "Image" : "Video"} fake={result.visual.fake} summary={result.visual.summary} caseId={result.caseId} />}
+      {result.audio && <TrackVerdict name="Audio" fake={result.audio.fake} summary={result.audio.summary} caseId={result.caseId} />}
+      {result.visual && result.audio && <p className="text-sm text-muted-foreground">Visual and audio results are independent. No combined verdict is calculated.</p>}
     </div>
   );
 }

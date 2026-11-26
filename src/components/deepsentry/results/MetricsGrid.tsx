@@ -1,18 +1,15 @@
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { fmtBytes, fmtDuration } from "@/lib/format";
-import { realScore, percent } from "@/lib/scoring";
+import { realScore, percent, confidenceFor } from "@/lib/scoring";
 
 export function MetricsGrid({ result }: { result: AnalysisResult }) {
   const f = result.file;
   const items: { label: string; value: string; hint?: string }[] = [
-    { label: "Fake probability", value: `${percent(result.combined)}%` },
-    { label: "Real probability", value: `${percent(realScore(result.combined))}%` },
-    { label: "Decision margin", value: `${result.confidence}%`, hint: "Distance from a 50/50 call" },
-    {
-      label: "Supporting signal agreement",
-      value: result.agreement === null ? "—" : `${result.agreement}%`,
-      hint: "Diagnostic only; not used in verdict",
-    },
+    ...[...(result.visual ? [{ name: result.file.kind === "image" ? "Image" : "Video", fake: result.visual.fake }] : []), ...(result.audio ? [{ name: "Audio", fake: result.audio.fake }] : [])].flatMap((track) => [
+      { label: track.name + " fake probability", value: `${percent(track.fake)}%` },
+      { label: track.name + " real probability", value: `${percent(realScore(track.fake))}%` },
+      { label: track.name + " decision margin", value: `${confidenceFor(track.fake)}%`, hint: "Distance from a 50/50 call" },
+    ]),
     { label: "Frames analysed", value: result.framesAnalyzed ? String(result.framesAnalyzed) : "—" },
     { label: "Processing time", value: `${(result.processingMs / 1000).toFixed(1)}s` },
     { label: "Resolution", value: f.width && f.height ? `${f.width}×${f.height}` : "—" },

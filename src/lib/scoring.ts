@@ -17,24 +17,6 @@ export function realScore(fake: number): number {
   return 100 - clamp(fake, 0, 100);
 }
 
-/** Strict original 60/40 fusion; do not round before making the verdict. */
-export function combineModalities(visual: number | null, audio: number | null): number {
-  if (visual === null && audio === null) throw new Error("No trained-model result available.");
-  if (visual === null) return audio!;
-  if (audio === null) return visual;
-  return 0.6 * visual + 0.4 * audio;
-}
-
-/** Validate the authoritative backend result against the unadjusted model scores. */
-export function verifiedModelScore(visual: number | null, audio: number | null, final: number | undefined): number {
-  const expected = combineModalities(visual, audio);
-  if (final === undefined || !Number.isFinite(final) || final < 0 || final > 100 ||
-      Math.abs(expected - final) > 0.0001) {
-    throw new Error("Missing or inconsistent trained-model fusion result.");
-  }
-  return final;
-}
-
 /** Display-only rounding, never used for classification. */
 export function percent(value: number): string {
   return value.toFixed(2);
