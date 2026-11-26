@@ -327,3 +327,25 @@ html:not(.dark) {
     animation: none !important;
   }
 }
+
+/* Translucent verdict tags: subtle tint, fine edge, and a frosted highlight. */
+.verdict-glass {
+  --glass-tint: var(--muted-foreground);
+  color: var(--glass-tint);
+  border: 1px solid color-mix(in oklab, var(--glass-tint) 23%, transparent);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--card) 60%, transparent), color-mix(in oklab, var(--glass-tint) 5%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--card) 80%, transparent), 0 2px 6px color-mix(in oklab, var(--glass-tint) 5%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.verdict-glass[data-tone="real"] { --glass-tint: var(--real); }
+.verdict-glass[data-tone="fake"] { --glass-tint: var(--fake); }
+.verdict-glass[data-tone="warn"] { --glass-tint: var(--warn); }
+.verdict-glass[data-selected="true"] {
+  font-weight: 600;
+  border-color: color-mix(in oklab, var(--glass-tint) 34%, transparent);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--card) 45%, transparent), color-mix(in oklab, var(--glass-tint) 11%, transparent));
+}
+@media print {
+  .verdict-glass { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+}

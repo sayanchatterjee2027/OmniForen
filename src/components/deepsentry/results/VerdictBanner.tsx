@@ -48,20 +48,20 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
           <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{VERDICT_LABEL[verdict]}</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{summary}</p>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-            <span className={cn("rounded-full border border-real/40 px-3 py-1 text-real", verdict === "real" ? "bg-real/20 font-bold ring-2 ring-real/40" : "bg-real/5")}>
+            <span className="verdict-glass rounded-full px-3 py-1" data-tone="real" data-selected={verdict === "real"}>
               Real {percent(realScore(fake))}%{verdict === "real" ? " · Selected" : ""}
             </span>
-            <span className={cn("rounded-full border border-fake/40 px-3 py-1 text-fake", verdict === "fake" ? "bg-fake/20 font-bold ring-2 ring-fake/40" : "bg-fake/5")}>
+            <span className="verdict-glass rounded-full px-3 py-1" data-tone="fake" data-selected={verdict === "fake"}>
               Fake {percent(fake)}%{verdict === "fake" ? " · Selected" : ""}
             </span>
-            <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
+            <span className="verdict-glass rounded-full px-3 py-1">
               Case {caseId}
             </span>
           </div>
           {secondary !== undefined && (
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
               <span className="text-muted-foreground">Independent audio verdict:</span>
-              <span className={cn("rounded-full border px-3 py-1 font-mono text-xs font-bold", TONE_SOFT[toneFor(secondary)], TONE_TEXT[toneFor(secondary)])}>
+              <span className="verdict-glass rounded-full px-3 py-1 font-mono text-xs" data-tone={toneFor(secondary)} data-selected="true">
                 {VERDICT_LABEL[verdictFor(secondary)]} · {percent(winningProbability(secondary))}%
               </span>
             </div>
