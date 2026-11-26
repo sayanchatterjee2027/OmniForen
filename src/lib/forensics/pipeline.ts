@@ -264,6 +264,7 @@ export async function runAnalysis(
     audio,
     processingMs: Math.round(performance.now() - started),
     framesAnalyzed: frames.length,
+    modelFramesAnalyzed: aiFrames.length,
     aiNotice: aiRes.notice,
   };
 }

@@ -122,6 +122,7 @@ export interface AnalysisResult {
   visual: VisualResult | null;
   audio: AudioResult | null;
   processingMs: number;
-  framesAnalyzed: number;
+  framesAnalyzed: number; // browser forensic frames
+  modelFramesAnalyzed?: number; // submitted visual model frames
   aiNotice: string | null;
 }
