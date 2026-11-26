@@ -10,6 +10,11 @@ RUN python -m pip install --no-cache-dir torch==2.8.0 --index-url https://downlo
 # Fetch the real ImageNet weights at build time; a missing download fails the build.
 RUN mkdir -p /opt/keras && python -c "from tensorflow.keras.applications import ResNet50; ResNet50(weights='imagenet', include_top=False, pooling='avg')" \
     && useradd --create-home --uid 10001 detector && chown -R detector:detector /opt/keras
+# Fixed public scikit-image astronaut fixture for preview inference verification.
+RUN python -m pip install --no-cache-dir scikit-image==0.25.2 \
+    && mkdir -p /opt/diagnostics \
+    && python -c "from skimage import data; import cv2; cv2.imwrite('/opt/diagnostics/face.jpg', cv2.resize(cv2.cvtColor(data.astronaut(), cv2.COLOR_RGB2BGR), (320,320)), [cv2.IMWRITE_JPEG_QUALITY,60])" \
+    && python -m pip uninstall -y scikit-image
 COPY --chown=detector:detector . .
 USER detector
 EXPOSE 8000

@@ -27,7 +27,7 @@ app = FastAPI(title="DeepSentry detection API")
 # Local development may omit the token; production container requires it.
 @app.middleware("http")
 async def guard_requests(request: Request, call_next):
-    if request.url.path.startswith("/analyze"):
+    if request.url.path.startswith("/analyze") or request.url.path == "/internal/diagnostic-fixture":
         token = os.environ.get("DEEPSENTRY_API_KEY")
         if os.environ.get("DEEPSENTRY_REQUIRE_AUTH") == "1" and not token:
             return JSONResponse({"detail": "Server authentication not configured"}, status_code=503)
@@ -37,6 +37,8 @@ async def guard_requests(request: Request, call_next):
             return JSONResponse({"detail": "Unauthorized"}, status_code=401)
         # Require a bounded Content-Length for inference endpoints; the reverse
         # proxy must also cap bodies, including chunked requests.
+        if request.url.path == "/internal/diagnostic-fixture":
+            return await call_next(request)
         raw = request.headers.get("content-length")
         if raw is None:
             return JSONResponse({"detail": "Content-Length required"}, status_code=411)
@@ -157,3 +159,23 @@ async def analyze(kind: str, file: UploadFile = File(...)):
     finally:
         SLOTS.release()
         await file.close()
+
+
+@app.get("/internal/diagnostic-fixture")
+def diagnostic_fixture():
+    """Private, authenticated fixed fixture; no user input or stored user data."""
+    import io
+    import math
+    import struct
+    import wave
+    face = Path("/opt/diagnostics/face.jpg")
+    if not face.is_file():
+        raise HTTPException(503, "Diagnostic fixture unavailable")
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"".join(struct.pack("<h", int(10000 * math.sin(2 * math.pi * 440 * i / 16000))) for i in range(80000)))
+    return {"frame": "data:image/jpeg;base64," + base64.b64encode(face.read_bytes()).decode("ascii"),
+            "audio": base64.b64encode(output.getvalue()).decode("ascii")}
