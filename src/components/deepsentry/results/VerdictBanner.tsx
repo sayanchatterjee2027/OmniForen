@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_SOFT, TONE_TEXT, TONE_VAR, toneFor } from "@/lib/format";
@@ -5,10 +6,18 @@ import { VERDICT_LABEL, realScore, percent, verdictFor, winningProbability } fro
 import { cn } from "@/lib/utils";
 
 function Ring({ value, color }: { value: number; color: string }) {
+  const shineId = useId();
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 128 128" className="block size-44 -rotate-90 sm:size-48" aria-hidden="true">
+      <defs>
+        <linearGradient id={shineId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="white" stopOpacity={0.30} />
+          <stop offset="45%" stopColor="white" stopOpacity={0.10} />
+          <stop offset="100%" stopColor="white" stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
       <circle cx="64" cy="64" r={r} fill="none" stroke="var(--border)" strokeWidth="10" />
       <circle
         cx="64"
@@ -20,6 +29,7 @@ function Ring({ value, color }: { value: number; color: string }) {
         strokeLinecap="round"
         strokeDasharray={`${(value / 100) * c} ${c}`}
       />
+      <circle cx="64" cy="64" r={r} fill="none" stroke={`url(#${shineId})`} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(value / 100) * c} ${c}`} />
     </svg>
   );
 }
@@ -30,7 +40,7 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
   const winner = winningProbability(fake);
   const Icon = tone === "real" ? ShieldCheck : tone === "warn" ? AlertTriangle : ShieldAlert;
   return (
-    <div className={cn("print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
+    <div className={cn("verdict-surface print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
         <div className="relative shrink-0 self-center sm:self-auto">
           <Ring value={winner} color={TONE_VAR[tone]} />

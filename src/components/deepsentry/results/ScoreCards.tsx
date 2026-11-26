@@ -1,6 +1,6 @@
 import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
-import { TONE_TEXT, TONE_SOFT, toneFor } from "@/lib/format";
+import { TONE_TEXT, toneFor } from "@/lib/format";
 import { VERDICT_LABEL, realScore, verdictFor, percent, winningProbability } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                 <Icon className="size-4 text-primary" /> {c.title}
               </div>
               {c.fake !== null && (
-                <span className={cn("rounded-full border px-3 py-1 font-mono text-xs font-medium", TONE_TEXT[tone], TONE_SOFT[tone])}>{VERDICT_LABEL[verdictFor(c.fake)]}</span>
+                <span className="verdict-glass rounded-full px-3 py-1 font-mono text-xs" data-tone={tone} data-selected="true">{VERDICT_LABEL[verdictFor(c.fake)]}</span>
               )}
             </div>
             {c.fake === null ? (
@@ -75,18 +75,18 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
             ) : (
               <>
                 <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
-                  <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "real" && "ring-1 ring-real/40 bg-real/10")}>
+                  <div className={cn("min-w-0 rounded-md border border-transparent px-2 py-1", verdict === "real" && "verdict-glass")} data-tone="real" data-selected={verdict === "real"}>
                     <div className="eyebrow">Real{verdict === "real" ? " · Selected" : ""}</div>
                     <div className="whitespace-nowrap font-mono text-xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl 2xl:text-2xl text-real">{percent(realScore(c.fake))}%</div>
                   </div>
-                  <div className={cn("min-w-0 rounded-md px-2 py-1", verdict === "fake" && "ring-1 ring-fake/40 bg-fake/10")}>
+                  <div className={cn("min-w-0 rounded-md border border-transparent px-2 py-1", verdict === "fake" && "verdict-glass")} data-tone="fake" data-selected={verdict === "fake"}>
                     <div className="eyebrow">Fake{verdict === "fake" ? " · Selected" : ""}</div>
                     <div className="whitespace-nowrap font-mono text-xl font-medium leading-tight tracking-tight tabular-nums md:text-base lg:text-xl 2xl:text-2xl text-fake">{percent(c.fake)}%</div>
                   </div>
                 </div>
                 <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
-                  <div className="bg-real" style={{ width: `${realScore(c.fake)}%` }} />
-                  <div className="bg-fake" style={{ width: `${c.fake}%` }} />
+                  <div className="verdict-liquid" data-tone="real" style={{ width: `${realScore(c.fake)}%` }} />
+                  <div className="verdict-liquid" data-tone="fake" style={{ width: `${c.fake}%` }} />
                 </div>
                 <div className="mt-5 space-y-3 text-xs">
                   {c.ai !== null && (
@@ -129,8 +129,8 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                   </span>
                 </div>
                 <div className="flex h-2.5 overflow-hidden rounded-full">
-                  <div className="bg-real" style={{ width: `${realScore(track.fake)}%` }} />
-                  <div className="bg-fake" style={{ width: `${track.fake}%` }} />
+                  <div className="verdict-liquid" data-tone="real" style={{ width: `${realScore(track.fake)}%` }} />
+                  <div className="verdict-liquid" data-tone="fake" style={{ width: `${track.fake}%` }} />
                 </div>
               </div>
             ))}
