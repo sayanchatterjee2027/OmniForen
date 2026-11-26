@@ -36,8 +36,8 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
           <Ring value={winner} color={TONE_VAR[tone]} />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <div>
-              <div className={cn("whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
-              <div className="mt-1 text-[10px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{VERDICT_LABEL[verdict]}<br />probability</div>
+              <div className={cn("whitespace-nowrap font-mono text-[28px] sm:text-[32px] font-semibold leading-none tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
+              <div className="mt-2 text-[11px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{VERDICT_LABEL[verdict]}<br />probability</div>
             </div>
           </div>
         </div>
