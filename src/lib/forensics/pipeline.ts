@@ -101,7 +101,7 @@ export async function runAnalysis(
     const img = await loadImage(file);
     width = img.naturalWidth;
     height = img.naturalHeight;
-    const canvas = toCanvas(img, width, height, 1024);
+    const canvas = toCanvas(img, width, height, 1600);
     URL.revokeObjectURL(img.src);
     onStage("forensics");
     frames = [{ t: 0, forensic: await analyzeCanvas(canvas) }];
@@ -182,7 +182,7 @@ export async function runAnalysis(
     const key = frames[keyIdx] ?? frames[0]!;
     const pixel = key.forensic;
     const pixelMap = Array.from({ length: pixel.rows }, (_, y) => Array.from(pixel.heat.slice(y * pixel.cols, (y + 1) * pixel.cols)));
-    const regions = activationRegions(pixelMap, { x: 0, y: 0, w: Math.min(1, pixel.cols * BLOCK / pixel.canvas.width), h: Math.min(1, pixel.rows * BLOCK / pixel.canvas.height) }, 0.7, "Pixel anomaly");
+    const regions = activationRegions(pixelMap, { x: 0, y: 0, w: Math.min(1, pixel.cols * BLOCK / pixel.canvas.width), h: Math.min(1, pixel.rows * BLOCK / pixel.canvas.height) }, 0.6, "Pixel anomaly");
     const attribution = v?.modelAttribution ?? null;
     const modelRegions = attribution ? activationRegions(attribution.map, attribution.box, 0.7, "High activation") : [];
     const modelHasSignal = attribution?.map.some(row => row.some(value => value > 0)) ?? false;
