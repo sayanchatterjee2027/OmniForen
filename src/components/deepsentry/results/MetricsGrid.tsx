@@ -9,7 +9,7 @@ function MetricCell({ label, value, hint, color }: Metric) {
   return (
     <div className="min-w-0 rounded-lg border border-border/70 bg-secondary/25 p-3 sm:p-4">
       <dt className="text-xs font-medium leading-snug text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-1.5 break-words text-lg font-semibold leading-snug tabular-nums sm:text-xl", color)}>{value}</dd>
+      <dd className={cn("mt-1.5 break-words text-lg font-medium leading-snug tabular-nums sm:text-xl", color)}>{value}</dd>
       {hint && <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint}</dd>}
     </div>
   );

@@ -36,7 +36,7 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
           <Ring value={winner} color={TONE_VAR[tone]} />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <div>
-              <div className={cn("whitespace-nowrap font-mono text-2xl font-bold leading-tight tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
+              <div className={cn("whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
               <div className="mt-1 text-[10px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{VERDICT_LABEL[verdict]}<br />probability</div>
             </div>
           </div>
@@ -45,7 +45,7 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
           <div className={cn("flex items-center gap-2 font-mono text-xs uppercase tracking-widest", TONE_TEXT[tone])}>
             <Icon className="size-4" /> {name} verdict
           </div>
-          <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{VERDICT_LABEL[verdict]}</h2>
+          <h2 className="mt-1 text-3xl font-semibold sm:text-4xl">{VERDICT_LABEL[verdict]}</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{summary}</p>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
             <span className="verdict-glass rounded-full px-3 py-1" data-tone="real" data-selected={verdict === "real"}>
