@@ -44,9 +44,6 @@ export function ReportSection() {
             </a>
           </Button>
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">
-          Lost money to fraud? Call {CYBERCRIME_PORTAL.helpline} immediately. If someone is in danger, call 112.
-        </p>
       </div>
     </section>
   );
