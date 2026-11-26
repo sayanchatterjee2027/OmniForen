@@ -1,7 +1,7 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_SOFT, TONE_TEXT, TONE_VAR, toneFor } from "@/lib/format";
-import { VERDICT_LABEL, realScore } from "@/lib/scoring";
+import { VERDICT_LABEL, realScore, percent } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 function Ring({ value, color }: { value: number; color: string }) {
@@ -35,7 +35,7 @@ export function VerdictBanner({ result }: { result: AnalysisResult }) {
           <Ring value={result.combined} color={TONE_VAR[tone]} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className={cn("font-display text-4xl font-bold", TONE_TEXT[tone])}>{result.combined}%</div>
+              <div className={cn("font-display text-4xl font-bold", TONE_TEXT[tone])}>{percent(result.combined)}%</div>
               <div className="eyebrow">fake score</div>
             </div>
           </div>
@@ -48,13 +48,13 @@ export function VerdictBanner({ result }: { result: AnalysisResult }) {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{summary}</p>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
             <span className="rounded-full border border-real/40 bg-real/10 px-3 py-1 text-real">
-              Real {realScore(result.combined)}%
+              Real {percent(realScore(result.combined))}%
             </span>
             <span className="rounded-full border border-fake/40 bg-fake/10 px-3 py-1 text-fake">
-              Fake {result.combined}%
+              Fake {percent(result.combined)}%
             </span>
             <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
-              Confidence {result.confidence}%
+              Decision margin {result.confidence}%
             </span>
             <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
               Case {result.caseId}

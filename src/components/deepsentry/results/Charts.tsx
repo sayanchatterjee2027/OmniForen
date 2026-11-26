@@ -13,7 +13,6 @@ import {
   PolarRadiusAxis,
   Radar,
   RadarChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,7 +20,7 @@ import {
 } from "recharts";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_VAR, toneFor } from "@/lib/format";
-import { THRESHOLDS, realScore } from "@/lib/scoring";
+import { realScore } from "@/lib/scoring";
 import { buildScoreCards } from "./ScoreCards";
 import type { ReactNode } from "react";
 
@@ -110,14 +109,13 @@ export function DetectorBreakdown({ result }: { result: AnalysisResult }) {
     rows.push({ name: "Silence", score: a.features.digitalSilence });
   }
   return (
-    <ChartCard eyebrow="Detectors" title="Signal breakdown (fake %)">
+    <ChartCard eyebrow="Detectors" title="Supporting signal indicators (0–100)">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ right: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
           <XAxis dataKey="name" {...axis} interval={0} angle={-25} textAnchor="end" height={50} />
           <YAxis domain={[0, 100]} {...axis} width={30} />
           <Tooltip {...tooltipStyle} formatter={(val) => `${val}%`} />
-          <ReferenceLine y={THRESHOLDS.fake} stroke="var(--fake)" strokeDasharray="4 4" />
           <Bar dataKey="score" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {rows.map((r) => (
               <Cell key={r.name} fill={TONE_VAR[toneFor(r.score)]} />
@@ -132,7 +130,7 @@ export function DetectorBreakdown({ result }: { result: AnalysisResult }) {
 export function FrameTimeline({ result }: { result: AnalysisResult }) {
   const data = result.visual?.frameScores ?? [];
   return (
-    <ChartCard eyebrow="Timeline" title="Fake score frame by frame" className="md:col-span-2">
+    <ChartCard eyebrow="Timeline" title="Frame-level forensic indicators" className="md:col-span-2">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ right: 16 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
@@ -140,10 +138,7 @@ export function FrameTimeline({ result }: { result: AnalysisResult }) {
           <YAxis domain={[0, 100]} {...axis} width={30} />
           <Tooltip {...tooltipStyle} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <ReferenceLine y={THRESHOLDS.fake} stroke="var(--fake)" strokeDasharray="4 4" label={{ value: "fake", fill: "var(--fake)", fontSize: 10, position: "insideTopRight" }} />
-          <ReferenceLine y={THRESHOLDS.suspicious} stroke="var(--warn)" strokeDasharray="4 4" label={{ value: "suspicious", fill: "var(--warn)", fontSize: 10, position: "insideTopRight" }} />
-          <Line type="monotone" dataKey="fake" name="Blended" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
-          <Line type="monotone" dataKey="ai" name="AI reviewer" stroke="var(--chart-4)" strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
+          <Line type="monotone" dataKey="ai" name="Model frame score (if available)" stroke="var(--chart-4)" strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
           <Line type="monotone" dataKey="forensic" name="Pixel forensics" stroke="var(--chart-5)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>

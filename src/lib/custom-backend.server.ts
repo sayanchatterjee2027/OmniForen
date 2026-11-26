@@ -1,4 +1,5 @@
 import type { AIResponse, Artifact, AudioAIResult, Region, VisualAIResult } from "./analysis-types";
+import { verifiedModelScore } from "./scoring";
 
 /**
  * Adapter for the team's own detection backend (ResNet-50 + LSTM + AASIST-L).
@@ -130,11 +131,11 @@ function parseAudio(root: Record<string, unknown>): AudioAIResult | null {
 export function parseCustomBackendReply(body: unknown, input: CustomBackendInput): AIResponse {
   const root = asRecord(body);
   if (!root) throw new Error("Custom backend reply was not a JSON object");
-  return {
-    visual: input.frames.length ? parseVisual(root, input.frames.length) : null,
-    audio: input.audio ? parseAudio(root) : null,
-    notice: null,
-  };
+  const visual = input.frames.length ? parseVisual(root, input.frames.length) : null;
+  const audio = input.audio ? parseAudio(root) : null;
+  const final = asRecord(root["final"]);
+  const modelFinal = final ? verifiedModelScore(visual?.fakeProbability ?? null, audio?.fakeProbability ?? null, fakeProbability(final)) : undefined;
+  return { visual, audio, notice: null, modelFinal };
 }
 
 /** POST the scan to the team's backend and normalise its reply. Throws on failure. */
@@ -154,5 +155,7 @@ export async function analyzeWithCustomBackend(
     redirect: "manual",
   });
   if (!res.ok) throw new Error(`Custom backend replied ${res.status}`);
-  return parseCustomBackendReply(await res.json(), input);
+  const reply = parseCustomBackendReply(await res.json(), input);
+  if (reply.modelFinal === undefined) throw new Error("Trained backend did not return its final result");
+  return reply;
 }

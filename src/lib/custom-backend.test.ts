@@ -66,3 +66,10 @@ describe("DeepSentry FastAPI replies", () => {
     expect(() => parseCustomBackendReply({ visual: {} }, imgInput)).toThrow();
   });
 });
+
+it("accepts only the original backend fusion when final is provided", () => {
+  const input = { kind: "video" as const, frames: ["data:image/jpeg;base64,x"], audio: "UklGRg==" };
+  const response = { visual: { fake: 0.1 }, audio: { fake: 0.9 }, final: { fake: 0.42 } };
+  expect(parseCustomBackendReply(response, input).modelFinal).toBe(42);
+  expect(() => parseCustomBackendReply({ ...response, final: { fake: 0.81 } }, input)).toThrow();
+});

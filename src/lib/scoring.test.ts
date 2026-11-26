@@ -1,65 +1,43 @@
 import { describe, expect, it } from "vitest";
-import {
-  agreementFor,
-  blendScore,
-  combineModalities,
-  confidenceFor,
-  realScore,
-  verdictFor,
-} from "./scoring";
+import { agreementFor, combineModalities, confidenceFor, realScore, verdictFor, verifiedModelScore } from "./scoring";
 
-describe("verdict thresholds", () => {
-  it("reads below 35 as likely authentic", () => {
-    expect(verdictFor(34)).toBe("real");
-  });
-  it("reads 35 to 64 as suspicious", () => {
-    expect(verdictFor(35)).toBe("suspicious");
-    expect(verdictFor(64)).toBe("suspicious");
-  });
-  it("reads 65 and above as likely fake", () => {
+describe("original binary verdict", () => {
+  it("uses the backend threshold without rounding", () => {
+    expect(verdictFor(49.999)).toBe("real");
+    expect(verdictFor(50)).toBe("fake");
     expect(verdictFor(65)).toBe("fake");
   });
 });
-
-describe("real score", () => {
-  it("is the complement of the fake score", () => {
-    expect(realScore(72)).toBe(28);
+describe("unadjusted model probabilities", () => {
+  it("keeps real and fake complementary", () => {
+    expect(realScore(72.25)).toBeCloseTo(27.75);
   });
-});
-
-describe("blending AI with on-device checks", () => {
-  it("weights the AI estimate by the given share when on-device checks agree or are higher", () => {
-    expect(blendScore(60, 90, 0.7)).toBe(69);
-  });
-  it("lets clean on-device checks lower the AI score by at most 10%", () => {
-    expect(blendScore(72, 0, 0.7)).toBe(65);
-    expect(blendScore(90, 50, 0.7)).toBe(81);
-  });
-  it("falls back to the on-device score when AI is unavailable", () => {
-    expect(blendScore(null, 42, 0.7)).toBe(42);
-  });
-});
-
-describe("combined video + audio score", () => {
-  it("weights video 60% and audio 40%", () => {
+  it("uses strict 60/40 fusion even with a strongly fake track", () => {
     expect(combineModalities(50, 20)).toBe(38);
+    expect(combineModalities(10, 90)).toBe(42);
+    expect(combineModalities(90, 10)).toBe(58);
   });
-  it("keeps the score high when one track is strongly fake", () => {
-    expect(combineModalities(10, 90)).toBe(81);
+  it("preserves raw single-modality scores and precision", () => {
+    expect(combineModalities(null, 70.125)).toBe(70.125);
+    expect(combineModalities(30.125, null)).toBe(30.125);
+    expect(combineModalities(49.99, 49.99)).toBeCloseTo(49.99);
   });
-  it("uses the only available track", () => {
-    expect(combineModalities(null, 70)).toBe(70);
-    expect(combineModalities(30, null)).toBe(30);
+  it("never fabricates a zero when inference is unavailable", () => {
+    expect(() => combineModalities(null, null)).toThrow();
+  });
+  it("uses the backend final probability and rejects adjusted or missing results", () => {
+    expect(verifiedModelScore(10, 90, 42)).toBe(42);
+    expect(verifiedModelScore(49.999, null, 49.999)).toBe(49.999);
+    expect(() => verifiedModelScore(10, 90, 81)).toThrow();
+    expect(() => verifiedModelScore(10, 90, undefined)).toThrow();
   });
 });
-
-describe("confidence and agreement", () => {
-  it("is zero confidence at 50 and full at the extremes", () => {
+describe("supporting metrics only", () => {
+  it("measures distance from the decision boundary", () => {
     expect(confidenceFor(50)).toBe(0);
-    expect(confidenceFor(0)).toBe(100);
     expect(confidenceFor(80)).toBe(60);
   });
-  it("measures agreement as 100 minus the gap", () => {
+  it("measures agreement independently", () => {
     expect(agreementFor(80, 60)).toBe(80);
   });
 });

@@ -7,10 +7,8 @@ import type {
   VisualResult,
 } from "../analysis-types";
 import {
-  WEIGHTS,
   agreementFor,
-  blendScore,
-  combineModalities,
+  verifiedModelScore,
   confidenceFor,
   verdictFor,
 } from "../scoring";
@@ -42,7 +40,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   frames: "Sampling frames",
   forensics: "Running pixel forensics",
   audio: "Analysing voice & spectrum",
-  ai: "AI deepfake review",
+  ai: "Trained deepfake models",
   scoring: "Scoring & building report",
 };
 
@@ -137,11 +135,8 @@ export async function runAnalysis(
       audioDuration = buffer.duration;
       if (kind === "audio") duration = buffer.duration;
       const analysis = await resample(buffer, ANALYSIS_RATE, MAX_ANALYSIS_SECONDS);
-      const peak = analysis.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-      if (peak > 0.005) {
-        signal = analyzeSignal(analysis, sampleRate);
-        wav = encodeWavBase64(await resample(buffer, AI_RATE, MAX_AI_SECONDS), AI_RATE);
-      }
+      signal = analyzeSignal(analysis, sampleRate);
+      wav = encodeWavBase64(await resample(buffer, AI_RATE, MAX_AI_SECONDS), AI_RATE);
     } else if (kind === "audio") {
       throw new Error("This audio file could not be decoded by your browser. Try MP3 or WAV.");
     }
@@ -153,8 +148,13 @@ export async function runAnalysis(
     aiRes = await ai({ kind, frames: aiFrames, audio: wav });
   } catch (e) {
     console.error(e);
-    aiRes = { visual: null, audio: null, notice: "AI review could not be reached. Showing on-device checks only." };
+    throw new Error("The trained detection backend could not complete this scan. No model verdict is available.");
   }
+
+  if (aiRes.notice || (kind !== "audio" && !aiRes.visual) || ((kind === "audio" || wav !== null) && !aiRes.audio)) {
+    throw new Error(aiRes.notice ?? "Required trained-model prediction is unavailable.");
+  }
+  const combined = verifiedModelScore(aiRes.visual?.fakeProbability ?? null, aiRes.audio?.fakeProbability ?? null, aiRes.modelFinal);
 
   onStage("scoring");
 
@@ -176,7 +176,7 @@ export async function runAnalysis(
         label: kind === "video" ? ((duration ?? 0) < 60 ? `${f.t.toFixed(1)}s` : fmtTime(f.t)) : "Image",
         forensic: f.forensic.forensic,
         ai: aiScore,
-        fake: blendScore(aiScore, f.forensic.forensic, WEIGHTS.visualAi),
+        fake: aiScore ?? f.forensic.forensic,
       };
     });
     const meanForensic = frames.reduce((a, f) => a + f.forensic.forensic, 0) / frames.length;
@@ -196,7 +196,7 @@ export async function runAnalysis(
           ...(temporal !== null ? [{ name: "Frame-to-frame flicker", severity: temporal }] : []),
         ];
     visual = {
-      fake: blendScore(v?.fakeProbability ?? null, forensic, WEIGHTS.visualAi),
+      fake: v!.fakeProbability,
       ai: v?.fakeProbability ?? null,
       forensic,
       ela,
@@ -206,7 +206,7 @@ export async function runAnalysis(
       artifacts,
       summary:
         v?.summary ||
-        "Assessment is based on on-device compression and noise checks only, which cannot catch every AI-generated face.",
+        "Trained visual model prediction; browser forensic checks are supporting indicators only.",
       heatmap: {
         original: key.forensic.canvas.toDataURL("image/jpeg", 0.9),
         heat: renderHeatmap(key.forensic, regions),
@@ -226,7 +226,7 @@ export async function runAnalysis(
     const a = aiRes.audio;
     const f = signal.features;
     audio = {
-      fake: blendScore(a?.fakeProbability ?? null, signal.acoustic, WEIGHTS.audioAi),
+      fake: a!.fakeProbability,
       ai: a?.fakeProbability ?? null,
       acoustic: signal.acoustic,
       features: f,
@@ -240,7 +240,7 @@ export async function runAnalysis(
           ],
       summary:
         a?.summary ||
-        "Assessment is based on on-device pitch, spectrum and silence checks only.",
+        "Trained audio model prediction; browser acoustic checks are supporting indicators only.",
       transcriptSnippet: a?.transcriptSnippet ?? "",
       spectrogram: signal.spectrogram,
       waveform: signal.waveform,
@@ -251,7 +251,6 @@ export async function runAnalysis(
     };
   }
 
-  const combined = combineModalities(visual?.fake ?? null, audio?.fake ?? null);
   const aiScores = [visual?.ai, audio?.ai].filter((x): x is number => typeof x === "number");
   const localScores = [visual?.forensic, audio?.acoustic].filter((x): x is number => typeof x === "number");
   const agreement =

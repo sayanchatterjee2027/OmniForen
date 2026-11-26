@@ -69,7 +69,7 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
       {result.audio && <AudioPanel audio={result.audio} />}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        DeepSentry combines an AI reviewer with on-device compression, noise and voice checks. Scores are
+        DeepSentry uses the trained model probabilities and strict 60:40 video/audio fusion. On-device compression, noise and voice checks are supporting indicators only. Scores are
         probabilistic indicators, not legal proof — keep the original file and this report as evidence.
       </p>
     </div>

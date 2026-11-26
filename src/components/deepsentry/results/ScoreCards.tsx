@@ -1,7 +1,7 @@
 import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { TONE_TEXT, toneFor } from "@/lib/format";
-import { VERDICT_LABEL, realScore, verdictFor } from "@/lib/scoring";
+import { VERDICT_LABEL, realScore, verdictFor, percent } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 interface CardSpec {
@@ -26,7 +26,7 @@ export function buildScoreCards(result: AnalysisResult): CardSpec[] {
       fake: result.visual?.fake ?? null,
       ai: result.visual?.ai ?? null,
       local: result.visual?.forensic ?? null,
-      localLabel: "Pixel forensics",
+      localLabel: "Pixel forensics (supporting)",
     });
   }
   if (result.file.kind !== "image") {
@@ -37,7 +37,7 @@ export function buildScoreCards(result: AnalysisResult): CardSpec[] {
       fake: result.audio?.fake ?? null,
       ai: result.audio?.ai ?? null,
       local: result.audio?.acoustic ?? null,
-      localLabel: "Acoustic checks",
+      localLabel: "Acoustic checks (supporting)",
       ...(result.audio ? {} : { note: "No audible soundtrack found in this file." }),
     });
   }
@@ -88,11 +88,11 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                 <div className="mt-5 grid grid-cols-2 gap-4">
                   <div>
                     <div className="eyebrow">Real</div>
-                    <div className="font-display text-3xl font-bold text-real">{realScore(c.fake)}%</div>
+                    <div className="font-display text-3xl font-bold text-real">{percent(realScore(c.fake))}%</div>
                   </div>
                   <div>
                     <div className="eyebrow">Fake</div>
-                    <div className="font-display text-3xl font-bold text-fake">{c.fake}%</div>
+                    <div className="font-display text-3xl font-bold text-fake">{percent(c.fake)}%</div>
                   </div>
                 </div>
                 <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
@@ -103,8 +103,8 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                   {c.ai !== null && (
                     <div>
                       <div className="mb-1 flex justify-between text-muted-foreground">
-                        <span>AI reviewer</span>
-                        <span className="font-mono">{c.ai}%</span>
+                        <span>Trained model</span>
+                        <span className="font-mono">{percent(c.ai)}%</span>
                       </div>
                       <Bar value={c.ai} className="bg-primary" />
                     </div>

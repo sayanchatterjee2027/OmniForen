@@ -38,6 +38,7 @@ export interface AIResponse {
   visual: VisualAIResult | null;
   audio: AudioAIResult | null;
   notice: string | null;
+  modelFinal?: number; // authoritative trained backend fake probability, 0-100
 }
 
 export interface FrameScore {

@@ -1,17 +1,17 @@
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { fmtBytes, fmtDuration } from "@/lib/format";
-import { realScore } from "@/lib/scoring";
+import { realScore, percent } from "@/lib/scoring";
 
 export function MetricsGrid({ result }: { result: AnalysisResult }) {
   const f = result.file;
   const items: { label: string; value: string; hint?: string }[] = [
-    { label: "Fake probability", value: `${result.combined}%` },
-    { label: "Real probability", value: `${realScore(result.combined)}%` },
-    { label: "Confidence", value: `${result.confidence}%`, hint: "Distance from a 50/50 call" },
+    { label: "Fake probability", value: `${percent(result.combined)}%` },
+    { label: "Real probability", value: `${percent(realScore(result.combined))}%` },
+    { label: "Decision margin", value: `${result.confidence}%`, hint: "Distance from a 50/50 call" },
     {
-      label: "Detector agreement",
+      label: "Supporting signal agreement",
       value: result.agreement === null ? "—" : `${result.agreement}%`,
-      hint: "AI vs on-device checks",
+      hint: "Diagnostic only; not used in verdict",
     },
     { label: "Frames analysed", value: result.framesAnalyzed ? String(result.framesAnalyzed) : "—" },
     { label: "Processing time", value: `${(result.processingMs / 1000).toFixed(1)}s` },
@@ -19,7 +19,7 @@ export function MetricsGrid({ result }: { result: AnalysisResult }) {
     { label: "Duration", value: fmtDuration(f.duration) },
     { label: "Audio sample rate", value: result.audio ? `${(result.audio.sampleRate / 1000).toFixed(1)} kHz` : "—" },
     { label: "File size", value: fmtBytes(f.size) },
-    { label: "AI review", value: result.aiNotice ? "Unavailable" : "Completed" },
+    { label: "Trained model", value: result.aiNotice ? "Unavailable" : "Completed" },
     { label: "SHA-256", value: `${f.sha256.slice(0, 12)}…`, hint: "File fingerprint for evidence" },
   ];
   return (

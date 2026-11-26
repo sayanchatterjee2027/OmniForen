@@ -2,9 +2,9 @@ import { Cpu, Fingerprint, ScanFace, Waves } from "lucide-react";
 
 const STEPS = [
   { icon: Fingerprint, title: "Fingerprint", body: "We record a SHA-256 fingerprint so your evidence can't be disputed later." },
-  { icon: ScanFace, title: "Pixel forensics", body: "Compression-error and noise maps reveal pasted faces and edited regions." },
-  { icon: Waves, title: "Voice forensics", body: "Pitch, spectrum and silence patterns expose cloned or synthetic speech." },
-  { icon: Cpu, title: "AI review", body: "A vision-and-audio AI inspects faces, lighting and prosody, then everything is scored together." },
+  { icon: ScanFace, title: "Pixel forensics", body: "Compression-error and noise maps highlight possible anomalies for supporting review." },
+  { icon: Waves, title: "Voice forensics", body: "Pitch, spectrum and silence patterns provide supporting audio diagnostics." },
+  { icon: Cpu, title: "Trained models", body: "The trained visual and audio classifiers determine the verdict; multimodal videos use strict 60:40 fusion. The other checks are supporting indicators." },
 ];
 
 export function HowItWorks() {
