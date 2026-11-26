@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*_venv/
+.ipynb_checkpoints/
+data/
+results/
+test_videos/
+test_audio/
+multimodal/temp_audio.wav
+multimodal/gradcam_results/
+.env

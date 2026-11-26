@@ -1,0 +1,9 @@
+tensorflow
+numpy
+opencv-python-headless
+mtcnn
+torch
+matplotlib
+scikit-learn
+streamlit
+soundfile
