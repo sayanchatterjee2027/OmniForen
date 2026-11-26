@@ -1,115 +1,96 @@
 import { useState } from "react";
-import { Eye, Flame, ScanLine } from "lucide-react";
+import { Eye, Flame, ScanLine, Layers } from "lucide-react";
 import type { VisualResult } from "@/lib/analysis-types";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-type Mode = "heat" | "original" | "ela";
+type Mode = "model" | "heat" | "original" | "ela";
 
 export function HeatmapViewer({ visual }: { visual: VisualResult }) {
-  const [mode, setMode] = useState<Mode>("heat");
+  const h = visual.heatmap;
+  const [mode, setMode] = useState<Mode>(h.modelHeat ? "model" : "heat");
   const [opacity, setOpacity] = useState(75);
   const [boxes, setBoxes] = useState(true);
-  const h = visual.heatmap;
+  const isModel = mode === "model";
+  const isOverlay = isModel || mode === "heat";
+  const regions = isModel ? h.modelRegions ?? [] : mode === "heat" ? h.regions : [];
+  const overlay = isModel ? h.modelHeat : mode === "heat" ? h.heat : null;
+  const tabs = [
+    ...(h.modelHeat ? [{ id: "model" as const, label: "Grad-CAM", icon: Flame }] : []),
+    { id: "heat" as const, label: "Pixel heatmap", icon: Layers },
+    { id: "original" as const, label: "Original", icon: Eye },
+    { id: "ela" as const, label: "Error levels", icon: ScanLine },
+  ];
 
   return (
     <section className="panel print-avoid-break p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">Manipulation heatmap</p>
-          <h3 className="mt-1 text-xl font-semibold">Where the edits are likely</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {h.frameLabel ? `${h.frameLabel} — the most suspicious frame. ` : ""}
-            Warmer colours mark areas with stronger signs of manipulation.
+          <p className="eyebrow">Visual explanation</p>
+          <h3 className="mt-1 text-xl font-semibold">{isModel ? "Regions influencing the model" : mode === "heat" ? "Pixel forensic indicators" : mode === "ela" ? "Compression error levels" : "Analysed original frame"}</h3>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            {h.frameLabel ? h.frameLabel + ". " : ""}
+            {isModel ? "Grad-CAM shows positive contributions to the fake-class score in the first analysed face. It does not locate confirmed edits." : "Pixel compression and noise indicators are supporting diagnostics, not proof of manipulation."}
           </p>
         </div>
-        <div className="no-print flex rounded-lg border border-border bg-secondary p-1 text-xs">
-          {(
-            [
-              { id: "heat", label: "Heatmap", icon: Flame },
-              { id: "original", label: "Original", icon: Eye },
-              { id: "ela", label: "Error levels", icon: ScanLine },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setMode(id)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors",
-                mode === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
+        <div className="no-print flex flex-wrap rounded-lg border border-border bg-secondary p-1 text-xs">
+          {tabs.map(({id,label,icon:Icon}) => (
+            <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors", mode === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
               <Icon className="size-3.5" /> {label}
             </button>
           ))}
         </div>
       </div>
-
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_220px]">
-        <div className="relative mx-auto w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ aspectRatio: `${h.width} / ${h.height}`, maxHeight: 560 }}>
-          <img src={mode === "ela" ? h.ela : h.original} alt="Analysed frame" className="absolute inset-0 h-full w-full object-contain" />
-          {mode === "heat" && (
-            <img
-              src={h.heat}
-              alt="Manipulation heatmap overlay"
-              className="absolute inset-0 h-full w-full object-contain"
-              style={{ opacity: opacity / 100 }}
-            />
-          )}
-          {boxes && mode !== "ela" &&
-            h.regions.map((r, i) => (
-              <div
-                key={i}
-                className="absolute rounded-sm border-2 border-fake"
-                style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}
-              >
-                <span className="absolute -top-6 left-0 whitespace-nowrap rounded bg-fake px-1.5 py-0.5 font-mono text-[10px] text-fake-foreground">
-                  {r.label} · {Math.round(r.score)}%
-                </span>
+        <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+          <div className="relative shrink-0" style={{ width: `min(100%, ${560 * h.width / h.height}px)`, aspectRatio: `${h.width} / ${h.height}` }}>
+            <img src={mode === "ela" ? h.ela : h.original} alt="Analysed frame" className="absolute inset-0 h-full w-full" />
+            {overlay && <img src={overlay} alt={isModel ? "Model Grad-CAM attribution" : "Pixel forensic heatmap overlay"} className="absolute inset-0 h-full w-full" style={{opacity: opacity/100}} />}
+            {boxes && isOverlay && regions.map((r,i) => (
+              <div key={i} className="pointer-events-none absolute rounded-sm border-2 border-fake"
+                style={{left:`${r.x*100}%`,top:`${r.y*100}%`,width:`${r.w*100}%`,height:`${r.h*100}%`}}>
+                <span className="absolute left-0 top-0 whitespace-nowrap rounded-br bg-fake px-1.5 py-0.5 text-[10px] text-fake-foreground">{r.label}</span>
               </div>
             ))}
+          </div>
         </div>
-
         <div className="space-y-5 text-sm">
-          <div>
+          {isOverlay && <div>
             <div className="eyebrow mb-2">Legend</div>
             <div className="h-3 rounded-full bg-heat-legend" />
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
-              <span>clean</span>
-              <span>manipulated</span>
+            <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+              <span>{isModel ? "Low contribution" : "Low signal"}</span>
+              <span>{isModel ? "High contribution" : "High signal"}</span>
             </div>
-          </div>
+          </div>}
           <div className="no-print">
-            <div className="eyebrow mb-2">Overlay strength</div>
-            <Slider value={[opacity]} min={10} max={100} step={5} onValueChange={(v) => setOpacity(v[0] ?? 75)} />
+            <div className="eyebrow mb-2">Overlay strength · {opacity}%</div>
+            <Slider aria-label="Overlay strength" disabled={!isOverlay} value={[opacity]} min={0} max={100} step={5} onValueChange={v => setOpacity(v[0] ?? 75)} />
           </div>
           <label className="no-print flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Show flagged areas</span>
-            <Switch checked={boxes} onCheckedChange={setBoxes} />
+            <Switch aria-label="Show flagged areas" checked={boxes && isOverlay && regions.length > 0} disabled={!isOverlay || regions.length === 0} onCheckedChange={setBoxes} />
           </label>
+          {isOverlay && regions.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground">{isModel ? (h.modelHasSignal ? "No cells exceed the high-activation threshold." : "No positive fake-class activation was found in this face.") : "No pixel regions exceeded the anomaly threshold."}</p>}
           <div className="space-y-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Flagged areas</span><span className="font-mono">{h.regions.length}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Compression anomaly</span><span className="font-mono">{visual.ela}%</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Noise mismatch</span><span className="font-mono">{visual.noise}%</span></div>
-            {visual.temporal !== null && (
-              <div className="flex justify-between"><span className="text-muted-foreground">Frame flicker</span><span className="font-mono">{visual.temporal}%</span></div>
-            )}
+            {isOverlay && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{isModel ? "High-activation regions" : "Pixel regions"}</span><span className="tabular-nums">{regions.length}</span></div>}
+            <div className="flex justify-between"><span className="text-muted-foreground">Compression anomaly</span><span>{visual.ela}%</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Noise mismatch</span><span>{visual.noise}%</span></div>
+            {visual.temporal !== null && <div className="flex justify-between"><span className="text-muted-foreground">Frame flicker</span><span>{visual.temporal}%</span></div>}
           </div>
+          {isModel && <p className="text-xs text-muted-foreground">Flagged regions group cells at or above 70% of normalized Grad-CAM activation. This is an explanation threshold, not a detection probability or edit location.</p>}
         </div>
       </div>
-      {h.modelGradcam && (
-        <figure className="mt-5 rounded-lg border border-border p-4">
-          <figcaption className="mb-3 text-sm">
-            <strong>Model Grad-CAM — first detected face crop</strong>
-            <p className="mt-1 text-muted-foreground">
-              Highlights the regions influencing the classifier's fake score, not confirmed edits.
-              This is separate from the browser forensic heatmap above.
-            </p>
-          </figcaption>
-          <img src={h.modelGradcam} alt="Model Grad-CAM face crop" className="mx-auto w-full max-w-xs rounded-md" />
-        </figure>
-      )}
+      {!h.modelHeat && h.modelGradcam && <figure className="mt-5 rounded-lg border border-border p-4">
+        <figcaption className="mb-3 text-sm">
+          <strong>Model Grad-CAM — first detected face crop</strong>
+          <p className="mt-1 text-muted-foreground">Aligned full-frame attribution is unavailable for this result. The crop explains the classifier's fake-class score, not confirmed edits.</p>
+        </figcaption>
+        <img src={h.modelGradcam} alt="Model Grad-CAM face crop" className="mx-auto w-full max-w-xs rounded-md" />
+      </figure>}
+      {!h.modelHeat && !h.modelGradcam && <p className="mt-4 text-xs text-muted-foreground">Model Grad-CAM unavailable for this scan. Only pixel diagnostics are shown.</p>}
     </section>
   );
 }
