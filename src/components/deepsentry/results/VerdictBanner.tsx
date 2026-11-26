@@ -8,7 +8,7 @@ function Ring({ value, color }: { value: number; color: string }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
-    <svg viewBox="0 0 128 128" className="size-36 -rotate-90">
+    <svg viewBox="0 0 128 128" className="block size-44 -rotate-90 sm:size-48" aria-hidden="true">
       <circle cx="64" cy="64" r={r} fill="none" stroke="var(--border)" strokeWidth="10" />
       <circle
         cx="64"
@@ -32,12 +32,12 @@ function TrackVerdict({ name, fake, summary, caseId, secondary }: { name: string
   return (
     <div className={cn("print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 self-center sm:self-auto">
           <Ring value={winner} color={TONE_VAR[tone]} />
-          <div className="absolute inset-0 grid place-items-center text-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <div>
-              <div className={cn("font-display text-3xl font-bold", TONE_TEXT[tone])}>{percent(winner)}%</div>
-              <div className="eyebrow">{VERDICT_LABEL[verdict]} probability</div>
+              <div className={cn("whitespace-nowrap font-mono text-2xl font-bold leading-tight tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
+              <div className="mt-1 text-[10px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{VERDICT_LABEL[verdict]}<br />probability</div>
             </div>
           </div>
         </div>
