@@ -8,7 +8,7 @@ import numpy as np
 from multimodal.model_loading import load_classifier
 from multimodal.multimodal_detection import (
     VISUAL_MODEL_PATH, SEQUENCE_LENGTH, visual_components, prediction_scores,
-    attach_gradcam, detect_image, detect_audio, late_fusion,
+    attach_gradcam, detect_image, detect_audio, independent_results,
 )
 
 
@@ -53,9 +53,4 @@ def analyze_sampled(manifest, output_dir):
         raise ValueError("Invalid sampled input")
     audio = detect_audio(audio_path) if audio_path else None
     gradcam = visual.pop("gradcam", None) if visual else None
-    if visual is None:
-        final = late_fusion(audio)
-        final["mode"] = "AUDIO-ONLY"
-    else:
-        final = late_fusion(visual, audio)
-    return {"type": kind, "visual": visual, "audio": audio, "final": final, "mode": final["mode"], "gradcam": gradcam}
+    return independent_results(kind, visual, audio, gradcam)

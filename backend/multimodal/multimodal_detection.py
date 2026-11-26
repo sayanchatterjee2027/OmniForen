@@ -864,70 +864,24 @@ def detect_audio(audio_path):
 
 
 # ============================================================
-# LATE FUSION
+# INDEPENDENT MODEL RESULTS
 # ============================================================
 
-def late_fusion(
-    visual_prediction,
-    audio_prediction=None
-):
+def independent_results(kind, visual=None, audio=None, gradcam=None):
+    """Return each track's own probability and verdict; never aggregate tracks."""
+    def classify(scores):
+        if scores is None:
+            return None
+        return {**scores, "label": "DEEPFAKE" if scores["fake"] >= 0.5 else "REAL"}
 
-    # --------------------------------------------------------
-    # VISUAL-ONLY MODE
-    # --------------------------------------------------------
-
-    if audio_prediction is None:
-
-        final_fake = visual_prediction["fake"]
-        final_real = visual_prediction["real"]
-
-        if final_fake >= 0.5:
-            final_label = "DEEPFAKE"
-        else:
-            final_label = "REAL"
-
-        return {
-            "real": final_real,
-            "fake": final_fake,
-            "label": final_label,
-            "mode": "VISUAL-ONLY"
-        }
-
-    # --------------------------------------------------------
-    # MULTIMODAL FUSION
-    # --------------------------------------------------------
-
-    # Visual branch weight
-    visual_weight = 0.6
-
-    # Audio branch weight
-    audio_weight = 0.4
-
-    # Get FAKE probabilities
-    visual_fake = visual_prediction["fake"]
-    audio_fake = audio_prediction["fake"]
-
-    # Combine probabilities
-    final_fake = (
-        visual_weight * visual_fake
-        +
-        audio_weight * audio_fake
+    if visual is None and audio is None:
+        raise ValueError("No model prediction available")
+    mode = "MULTIMODAL" if visual is not None and audio is not None else (
+        "VISUAL-ONLY" if visual is not None else "AUDIO-ONLY"
     )
-
-    # REAL probability
-    final_real = 1.0 - final_fake
-
-    # Final classification
-    if final_fake >= 0.5:
-        final_label = "DEEPFAKE"
-    else:
-        final_label = "REAL"
-
     return {
-        "real": final_real,
-        "fake": final_fake,
-        "label": final_label,
-        "mode": "MULTIMODAL"
+        "type": kind, "visual": classify(visual), "audio": classify(audio),
+        "mode": mode, "gradcam": gradcam,
     }
 
 

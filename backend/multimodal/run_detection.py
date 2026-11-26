@@ -15,16 +15,14 @@ def analyze(kind, path, output_dir):
         from multimodal.sampled_detection import analyze_sampled
         return analyze_sampled(path, output_dir)
     from multimodal.multimodal_detection import (
-        detect_image, detect_visual, detect_audio, late_fusion, extract_audio_from_video
+        detect_image, detect_visual, detect_audio, independent_results, extract_audio_from_video
     )
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     path = str(Path(path).resolve())
     if kind == "audio":
         audio = detect_audio(path)
-        final = late_fusion(audio)
-        final["mode"] = "AUDIO-ONLY"
-        return {"type": kind, "audio": audio, "visual": None, "final": final, "mode": final["mode"], "gradcam": None}
+        return independent_results(kind, audio=audio)
     if kind == "image":
         visual = detect_image(path, output_dir)
         audio = None
@@ -36,8 +34,7 @@ def analyze(kind, path, output_dir):
     else:
         raise ValueError("Unsupported detection type")
     gradcam = visual.pop("gradcam", None)
-    final = late_fusion(visual, audio)
-    return {"type": kind, "visual": visual, "audio": audio, "final": final, "mode": final["mode"], "gradcam": gradcam}
+    return independent_results(kind, visual, audio, gradcam)
 
 
 def main():

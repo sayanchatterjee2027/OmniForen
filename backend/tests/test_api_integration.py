@@ -52,6 +52,7 @@ def assert_scores(scores):
     assert 0 <= scores["fake"] <= 1
     assert 0 <= scores["real"] <= 1
     assert scores["real"] + scores["fake"] == pytest.approx(1.0, abs=1e-5)
+    assert scores["label"] == ("DEEPFAKE" if scores["fake"] >= 0.5 else "REAL")
 
 
 def test_health_and_auth(client):
@@ -75,7 +76,7 @@ def test_real_api_inference(client, media, kind, fixture, mode):
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["mode"] == mode
-    assert_scores(result["final"])
+    assert "final" not in result
     if kind != "audio":
         assert_scores(result["visual"])
         assert result["gradcam"].startswith("data:image/jpeg;base64,")
@@ -103,9 +104,17 @@ def test_sampled_frontend_api(client, media, kind):
     response = client.post("/analyze/sampled", json={"kind": kind, "frames": frames, "audio": audio})
     assert response.status_code == 200, response.text
     result = response.json()
-    assert_scores(result["final"])
+    assert "final" not in result
     if kind != "audio":
         assert_scores(result["visual"])
         assert result["gradcam"].startswith("data:image/jpeg;base64,")
     if kind != "image":
         assert_scores(result["audio"])
+
+
+def test_disagreeing_tracks_keep_original_scores():
+    from multimodal.multimodal_detection import independent_results
+    result = independent_results("video", {"real": 0.9, "fake": 0.1}, {"real": 0.1, "fake": 0.9})
+    assert result["visual"] == {"real": 0.9, "fake": 0.1, "label": "REAL"}
+    assert result["audio"] == {"real": 0.1, "fake": 0.9, "label": "DEEPFAKE"}
+    assert "final" not in result

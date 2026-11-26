@@ -255,83 +255,9 @@ with video_tab:
                                 "audio"
                             )
 
-                            final = result.get(
-                                "final",
-                                {}
-                            )
-
-                            mode = result.get(
-                                "mode",
-                                "UNKNOWN"
-                            )
-
-                            # -------------------------
-                            # FINAL RESULT
-                            # -------------------------
-
-                            st.subheader(
-                                "Final Detection Result"
-                            )
-
-                            label = final.get(
-                                "label",
-                                "UNKNOWN"
-                            )
-
-                            final_fake = final.get(
-                                "fake",
-                                0
-                            )
-
-                            final_real = final.get(
-                                "real",
-                                0
-                            )
-
-                            if label == "REAL":
-
-                                st.markdown(
-                                    f'<div class="result-real">'
-                                    f'✅ REAL VIDEO'
-                                    f'</div>',
-                                    unsafe_allow_html=True
-                                )
-
-                            else:
-
-                                st.markdown(
-                                    f'<div class="result-fake">'
-                                    f'⚠️ DEEPFAKE DETECTED'
-                                    f'</div>',
-                                    unsafe_allow_html=True
-                                )
-
-                            st.write("")
-
-                            # -------------------------
-                            # FINAL PROBABILITIES
-                            # -------------------------
-
-                            col1, col2, col3 = st.columns(3)
-
-                            with col1:
-                                st.metric(
-                                    "Final REAL",
-                                    f"{final_real * 100:.2f}%"
-                                )
-
-                            with col2:
-                                st.metric(
-                                    "Final FAKE",
-                                    f"{final_fake * 100:.2f}%"
-                                )
-
-                            with col3:
-                                st.metric(
-                                    "Detection Mode",
-                                    mode
-                                )
-
+                            st.subheader("Independent model results")
+                            st.write("Visual and audio are classified separately.")
+                            st.metric("Detection Mode", result.get("mode", "UNKNOWN"))
                             st.divider()
 
                             # -------------------------
@@ -341,6 +267,8 @@ with video_tab:
                             st.subheader(
                                 "👁️ Visual Analysis"
                             )
+
+                            st.write("Visual verdict:", visual.get("label", "Unavailable"))
 
                             visual_real = visual.get(
                                 "real",
@@ -422,6 +350,7 @@ with video_tab:
                                 st.subheader(
                                     "🎧 Audio Analysis"
                                 )
+                                st.write("Audio verdict:", audio.get("label", "Unavailable"))
 
                                 audio_real = audio.get(
                                     "real",

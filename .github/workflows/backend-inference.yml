@@ -39,7 +39,7 @@ jobs:
         run: |
           python -c "from tensorflow.keras.applications import ResNet50; ResNet50(weights='imagenet', include_top=False, pooling='avg')"
           python -m pytest -q tests/test_model_loading.py
-      - name: Actual image, video, audio, fusion and Grad-CAM API tests
+      - name: Actual image, video, audio, independent track and Grad-CAM API tests
         run: python -m pytest -v tests/test_api_integration.py
       - uses: actions/upload-artifact@v4
         if: always()
