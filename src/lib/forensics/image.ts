@@ -67,10 +67,12 @@ export async function analyzeCanvas(canvas: HTMLCanvasElement): Promise<Forensic
   const orig = ctx.getImageData(0, 0, W, H).data;
   const re = (await jpegRoundTrip(canvas, 0.9)).data;
 
-  const cols = Math.max(1, Math.floor(W / BLOCK));
-  const rows = Math.max(1, Math.floor(H / BLOCK));
+  const cols = Math.max(1, Math.ceil(W / BLOCK));
+  const rows = Math.max(1, Math.ceil(H / BLOCK));
   const blockEla = new Float32Array(cols * rows);
   const blockNoise = new Float32Array(cols * rows);
+  const counts = new Uint32Array(cols * rows);
+  const noiseCounts = new Uint32Array(cols * rows);
 
   // ELA visual
   const elaCanvas = document.createElement("canvas");
@@ -100,57 +102,63 @@ export async function analyzeCanvas(canvas: HTMLCanvasElement): Promise<Forensic
       const by = Math.floor(y / BLOCK);
       if (bx >= cols || by >= rows) continue;
       const b = by * cols + bx;
+      counts[b]++;
       blockEla[b] = blockEla[b]! + (dr + dg + db) / 3;
       if (x > 0 && y > 0 && x < W - 1 && y < H - 1) {
         const m =
           (gray[i - 1]! + gray[i + 1]! + gray[i - W]! + gray[i + W]!) / 4;
+        noiseCounts[b]++;
         blockNoise[b] = blockNoise[b]! + Math.abs(gray[i]! - m);
       }
     }
   }
   ectx.putImageData(elaImg, 0, 0);
 
-  const area = BLOCK * BLOCK;
   for (let b = 0; b < blockEla.length; b++) {
-    blockEla[b] = blockEla[b]! / area;
-    blockNoise[b] = blockNoise[b]! / area;
+    blockEla[b] = blockEla[b]! / Math.max(1, counts[b]!);
+    blockNoise[b] = blockNoise[b]! / Math.max(1, noiseCounts[b]!);
   }
 
-  // ELA error naturally tracks texture, so compare each block's error against its own
-  // texture level, using textured blocks only (flat sky/bokeh carries no signal).
-  // Pasted or regenerated areas break that relationship.
-  const TEXTURE_MIN = 1.5;
-  const textured: number[] = [];
-  for (let b = 0; b < blockNoise.length; b++) if (blockNoise[b]! > TEXTURE_MIN) textured.push(b);
+  // Compare local recompression residuals relative to texture, rather than
+  // treating ordinary edges or overall JPEG quality as evidence of editing.
+  const eligible: number[] = [];
+  for (let b = 0; b < blockNoise.length; b++) {
+    if (counts[b]! >= 64 && noiseCounts[b]! >= 32 && blockNoise[b]! >= 0.75) eligible.push(b);
+  }
   const ratioOf = (b: number) => Math.log((blockEla[b]! + 0.3) / (blockNoise[b]! + 0.3));
   const logNoise = (b: number) => Math.log(blockNoise[b]! + 0.5);
-  const tRatio = textured.map(ratioOf);
-  const rMed = median(tRatio);
-  const rMad = median(tRatio.map((v) => Math.abs(v - rMed))) * 1.4826 + 1e-3;
-  const tNoise = textured.map(logNoise);
-  const nMed = median(tNoise);
-  const nMad = median(tNoise.map((v) => Math.abs(v - nMed))) * 1.4826 + 1e-3;
-
+  const ratios = eligible.map(ratioOf);
+  const noises = eligible.map(logNoise);
+  const rMed = median(ratios);
+  const nMed = median(noises);
+  // Floors prevent tiny variations in nearly uniform images becoming extreme z scores.
+  const rMad = Math.max(0.18, median(ratios.map(v => Math.abs(v - rMed))) * 1.4826);
+  const nMad = Math.max(0.25, median(noises.map(v => Math.abs(v - nMed))) * 1.4826);
   const heat = new Float32Array(cols * rows);
-  const absZ: number[] = [];
-  let elaOutliers = 0;
-  let smoothOutliers = 0;
-  for (const b of textured) {
-    const rz = Math.abs((ratioOf(b) - rMed) / rMad);
-    const nz = (logNoise(b) - nMed) / nMad;
-    absZ.push(rz);
-    if (rz > 4) elaOutliers++;
-    if (nz < -3.5) smoothOutliers++;
-    heat[b] = 0.75 * clamp((rz - 1.5) / 4) + 0.25 * clamp((-nz - 1.5) / 4);
+  const compression: number[] = [];
+  const noise: number[] = [];
+  if (eligible.length >= 12) {
+    for (const b of eligible) {
+      const rz = Math.abs(ratioOf(b) - rMed) / rMad;
+      const nz = Math.abs(logNoise(b) - nMed) / nMad;
+      const e = clamp((rz - 1.25) / 3.75);
+      const n = clamp((nz - 1.5) / 4);
+      compression.push(e);
+      noise.push(n);
+      // Keep strong isolated signals visible; these are diagnostic strengths, not probabilities.
+      heat[b] = Math.max(e, n);
+    }
   }
-  const n = Math.max(1, textured.length);
-  absZ.sort((a, b) => a - b);
-  const p99 = absZ.length ? absZ[Math.floor(absZ.length * 0.99)]! : 0;
-  const elaFrac = elaOutliers / n;
-  const smoothFrac = smoothOutliers / n;
-
-  const elaScore = Math.round(100 * Math.max(clamp((elaFrac - 0.01) / 0.08), clamp((p99 - 3.2) / 3)));
-  const noiseScore = Math.round(100 * clamp((smoothFrac - 0.01) / 0.1));
+  const summarize = (values: number[]) => {
+    if (!values.length) return 0;
+    const sorted = [...values].sort((a, b) => b - a);
+    const count = Math.max(1, Math.ceil(sorted.length * 0.05));
+    const upperMean = sorted.slice(0, count).reduce((a, v) => a + v, 0) / count;
+    const mean = sorted.reduce((a, v) => a + v, 0) / sorted.length;
+    return Math.round(100 * (0.65 * upperMean + 0.35 * mean));
+  };
+  const elaScore = summarize(compression);
+  const noiseScore = summarize(noise);
   const forensic = Math.round(0.7 * elaScore + 0.3 * noiseScore);
 
   return { canvas, cols, rows, heat, elaCanvas, elaScore, noiseScore, forensic };
@@ -196,10 +204,11 @@ export function renderHeatmap(frame: ForensicFrame, regions: Region[]): string {
       }
     }
   }
-  h = blur(blur(h, cols, rows), cols, rows);
+  const smoothed = blur(h, cols, rows);
+  for (let i = 0; i < h.length; i++) h[i] = Math.max(h[i]! * 0.85, smoothed[i]!);
   let max = 0;
   for (const v of h) max = Math.max(max, v);
-  const norm = Math.max(max, 0.6);
+  const norm = Math.max(max, 0.35);
 
   const small = document.createElement("canvas");
   small.width = cols;
