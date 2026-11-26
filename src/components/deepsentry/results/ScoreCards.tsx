@@ -1,6 +1,6 @@
 import { AudioLines, Film, Image as ImageIcon } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
-import { TONE_TEXT, toneFor } from "@/lib/format";
+import { TONE_TEXT, TONE_SOFT, toneFor } from "@/lib/format";
 import { VERDICT_LABEL, realScore, verdictFor, percent } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +59,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
       {cards.map((c) => {
         const Icon = c.icon;
         const tone = c.fake !== null ? toneFor(c.fake) : "real";
+        const verdict = c.fake === null ? null : verdictFor(c.fake);
         return (
           <div key={c.key} className="panel print-avoid-break p-5">
             <div className="flex items-center justify-between">
@@ -66,7 +67,7 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
                 <Icon className="size-4 text-primary" /> {c.title}
               </div>
               {c.fake !== null && (
-                <span className={cn("font-mono text-xs", TONE_TEXT[tone])}>{VERDICT_LABEL[verdictFor(c.fake)]}</span>
+                <span className={cn("rounded-full border px-3 py-1 font-mono text-xs font-bold", TONE_TEXT[tone], TONE_SOFT[tone])}>{VERDICT_LABEL[verdictFor(c.fake)]}</span>
               )}
             </div>
             {c.fake === null ? (
@@ -74,12 +75,12 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
             ) : (
               <>
                 <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="eyebrow">Real</div>
+                  <div className={cn("rounded-lg border border-transparent p-3", verdict === "real" && "border-real/40 bg-real/10")}>
+                    <div className="eyebrow">Real{verdict === "real" ? " · Selected" : ""}</div>
                     <div className="font-display text-3xl font-bold text-real">{percent(realScore(c.fake))}%</div>
                   </div>
-                  <div>
-                    <div className="eyebrow">Fake</div>
+                  <div className={cn("rounded-lg border border-transparent p-3", verdict === "fake" && "border-fake/40 bg-fake/10")}>
+                    <div className="eyebrow">Fake{verdict === "fake" ? " · Selected" : ""}</div>
                     <div className="font-display text-3xl font-bold text-fake">{percent(c.fake)}%</div>
                   </div>
                 </div>

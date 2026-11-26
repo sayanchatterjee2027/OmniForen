@@ -17,6 +17,11 @@ export function realScore(fake: number): number {
   return 100 - clamp(fake, 0, 100);
 }
 
+/** The winning class probability; never mix independent model scores. */
+export function winningProbability(fake: number): number {
+  return verdictFor(fake) === "fake" ? fake : realScore(fake);
+}
+
 /** Display-only rounding, never used for classification. */
 export function percent(value: number): string {
   return value.toFixed(2);
@@ -33,7 +38,7 @@ export function agreementFor(a: number, b: number): number {
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
-  real: "Likely authentic",
+  real: "REAL",
   suspicious: "Suspicious — needs review",
-  fake: "Likely deepfake",
+  fake: "FAKE",
 };
