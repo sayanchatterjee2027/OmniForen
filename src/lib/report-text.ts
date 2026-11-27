@@ -1,6 +1,6 @@
 import type { AnalysisResult } from "./analysis-types";
 import { fmtBytes, fmtDate } from "./format";
-import { VERDICT_LABEL, realScore, percent, verdictFor } from "./scoring";
+import { VERDICT_LABEL, audiovisualVerdict, realScore, percent, verdictFor } from "./scoring";
 
 /** Plain-text incident summary a person can paste into a cybercrime complaint. */
 export function buildIncidentSummary(r: AnalysisResult): string {
@@ -17,7 +17,9 @@ export function buildIncidentSummary(r: AnalysisResult): string {
   ]) {
     lines.push(`${track.name} verdict: ${VERDICT_LABEL[verdictFor(track.fake)]} — fake ${percent(track.fake)}%, real ${percent(realScore(track.fake))}%`);
   }
-  if (r.visual && r.audio) lines.push("Visual and audio are independent results; no combined verdict.");
+  const overall = audiovisualVerdict(r);
+  if (overall) lines.push(`Overall verdict: ${VERDICT_LABEL[overall.verdict]} — ${overall.subtitle}. Independent model scores; no combined probability.`);
+  else if (r.file.kind === "video" && r.visual && !r.audio) lines.push("Visual only — no audio model result available.");
   const artifacts = [...(r.visual?.artifacts ?? []), ...(r.audio?.artifacts ?? [])]
     .filter((a) => a.severity >= 40)
     .map((a) => `${a.name} (${Math.round(a.severity)}%)`);

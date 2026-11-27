@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { VerdictBanner } from "@/components/deepsentry/results/VerdictBanner";
+import { audiovisualVerdict } from "@/lib/scoring";
 import { ScoreCards, buildScoreCards } from "@/components/deepsentry/results/ScoreCards";
 
 const fixture = {
@@ -11,11 +12,36 @@ const fixture = {
   audio: { fake: 90, ai: 90, acoustic: 30, summary: "Audio test" },
 } as unknown as AnalysisResult;
 
+describe("rule-based audiovisual verdict", () => {
+  it.each([
+    [10, 5, "real", "Likely authentic"],
+    [98, 95, "fake", "Suspected audiovisual fake"],
+    [98, 5, "fake", "Suspected visual fake"],
+    [5, 98, "fake", "Suspected audio fake"],
+    [50, 49.99, "fake", "Suspected visual fake"],
+  ] as const)("classifies visual %s and audio %s", (v, a, verdict, subtitle) => {
+    const result = {...fixture, visual: {...fixture.visual!, fake: v}, audio: {...fixture.audio!, fake: a}};
+    expect(audiovisualVerdict(result)).toEqual({verdict, subtitle});
+    expect(renderToStaticMarkup(<VerdictBanner result={result} />)).toContain(subtitle);
+  });
+  it("does not combine missing audio or standalone media", () => {
+    const visualOnly = {...fixture, audio: null};
+    expect(audiovisualVerdict(visualOnly)).toBeNull();
+    expect(renderToStaticMarkup(<VerdictBanner result={visualOnly} />)).toContain("Visual only");
+    expect(audiovisualVerdict({...fixture, file: {...fixture.file, kind: "image"}})).toBeNull();
+  });
+  it("rejects invalid model scores", () => {
+    expect(audiovisualVerdict({...fixture, audio: {...fixture.audio!, fake: NaN}})?.verdict).toBe("suspicious");
+  });
+});
+
 describe("classic results layout", () => {
-  it("shows a single primary video verdict and a separate audio tag", () => {
+  it("shows overall FAKE for authentic visuals with fake audio and preserves independent scores", () => {
     const html = renderToStaticMarkup(<VerdictBanner result={fixture} />);
-    expect(html).toContain("Video");
-    expect(html).toContain("REAL");
+    expect(html).toContain("Overall video verdict");
+    expect(html).toContain("Suspected audio fake");
+    expect(html).toMatch(/<h2[^>]*>FAKE<\/h2>/);
+    expect(html).toContain("Visual REAL");
     expect(html).toContain("Independent audio verdict");
     expect(html).toContain("FAKE");
     expect(html).toContain("90.00%");
