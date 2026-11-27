@@ -12,6 +12,7 @@ import { UploadZone } from "@/components/deepsentry/UploadZone";
 import { ResultsDashboard } from "@/components/deepsentry/results/ResultsDashboard";
 import { Button } from "@/components/ui/button";
 import { analyzeWithAI } from "@/lib/analyze.functions";
+import { trackVisit, trackActivity, scanActivity, failedScan } from "@/lib/activity";
 import type { AnalysisResult, MediaKind } from "@/lib/analysis-types";
 import { type Stage, detectKind, runAnalysis } from "@/lib/forensics/pipeline";
 
@@ -49,6 +50,16 @@ function Index() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    trackVisit();
+    const report = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (link && /(^|\.)cybercrime\.gov\.in$/i.test(new URL(link.href, location.href).hostname)) trackActivity({event:"report_click"});
+    };
+    document.addEventListener("click", report);
+    return () => document.removeEventListener("click", report);
+  }, []);
+
   useEffect(() => () => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
@@ -70,6 +81,7 @@ function Index() {
     previewRef.current = preview;
     setState({ status: "analyzing", stage: "reading", kind, fileName: file.name, preview });
     sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const started = performance.now();
     try {
       const result = await runAnalysis(
         file,
@@ -77,8 +89,10 @@ function Index() {
         (stage) => setState((s) => (s.status === "analyzing" ? { ...s, stage } : s)),
       );
       setState({ status: "done", result });
+      trackActivity(scanActivity(result));
     } catch (e) {
       console.error(e);
+      failedScan(kind, performance.now() - started);
       setState({ status: "error", message: e instanceof Error ? e.message : "Analysis failed." });
     }
   };

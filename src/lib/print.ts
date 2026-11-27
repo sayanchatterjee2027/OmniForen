@@ -1,7 +1,9 @@
 import { toast } from "sonner";
+import { trackActivity } from "./activity";
 
 /** Opens the browser print dialog; warns when the site runs inside a frame that may block printing. */
 export function printReport() {
+  trackActivity({event:"print_request"});
   const framed = (() => {
     try {
       return window.self !== window.top;
