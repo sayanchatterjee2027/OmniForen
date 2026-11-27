@@ -48,7 +48,7 @@ function OverallVerdict({ decision, caseId }: { decision: NonNullable<ReturnType
             <Icon className="size-4" /> Overall video verdict
           </div>
           <h2 className="mt-1 text-3xl font-semibold sm:text-4xl">{VERDICT_LABEL[decision.verdict]}</h2>
-          <p className={cn("mt-1 text-sm font-medium", TONE_TEXT[tone])}>{decision.subtitle}</p>
+          <p className={cn("mt-2 text-lg font-semibold sm:text-xl", TONE_TEXT[tone])}>{decision.subtitle}</p>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Rule-based OR decision. Individual visual and audio model scores are shown below.
           </p>
