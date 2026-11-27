@@ -18,7 +18,7 @@ export function Logo() {
 export function SiteHeader() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 max-[380px]:h-auto max-[380px]:flex-wrap max-[380px]:gap-y-2 max-[380px]:py-2">
         <a href="#top" aria-label="DeepSentry home">
           <Logo />
         </a>
