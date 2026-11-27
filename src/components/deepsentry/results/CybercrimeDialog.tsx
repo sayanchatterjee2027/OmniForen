@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Check, Copy, ExternalLink, Phone, Printer, Siren } from "lucide-react";
 import { toast } from "sonner";
 import type { AnalysisResult } from "@/lib/analysis-types";
@@ -18,6 +19,12 @@ import { buildIncidentSummary } from "@/lib/report-text";
 
 export function CybercrimeDialog({ result }: { result: AnalysisResult }) {
   const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
+  const printEvidence = () => {
+    flushSync(() => setOpen(false));
+    // Let the dialog exit animation and scroll lock finish before printing.
+    window.setTimeout(printReport, 300);
+  };
   const summary = buildIncidentSummary(result);
 
   const copy = async () => {
@@ -32,7 +39,7 @@ export function CybercrimeDialog({ result }: { result: AnalysisResult }) {
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="report" size="lg">
           <Siren /> Report to Cybercrime
@@ -53,7 +60,7 @@ export function CybercrimeDialog({ result }: { result: AnalysisResult }) {
             <div className="flex-1">
               <p className="font-medium">Save the evidence report</p>
               <p className="text-sm text-muted-foreground">Print it or choose “Save as PDF” to attach with your complaint, along with the original file.</p>
-              <Button variant="panel" size="sm" className="mt-2" onClick={printReport}>
+              <Button variant="panel" size="sm" className="mt-2" onClick={printEvidence}>
                 <Printer /> Print / save PDF
               </Button>
             </div>
