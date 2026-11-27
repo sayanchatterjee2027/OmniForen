@@ -1,7 +1,7 @@
-import { AudioLines, Film, Image as ImageIcon, Layers } from "lucide-react";
+import { AlertTriangle, AudioLines, CheckCircle2, Film, GitCompare, Image as ImageIcon } from "lucide-react";
 import type { AnalysisResult } from "@/lib/analysis-types";
-import { TONE_TEXT, toneFor } from "@/lib/format";
-import { VERDICT_LABEL, realScore, verdictFor, percent, winningProbability } from "@/lib/scoring";
+import { TONE_SOFT, TONE_TEXT, toneFor } from "@/lib/format";
+import { VERDICT_LABEL, audiovisualVerdict, realScore, verdictFor, percent } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 interface CardSpec {
@@ -52,10 +52,59 @@ function Bar({ value, className }: { value: number; className: string }) {
   );
 }
 
+function ModalityAgreement({ result }: { result: AnalysisResult }) {
+  const decision = audiovisualVerdict(result);
+  if (!decision || !result.visual || !result.audio) return null;
+  const valid = decision.verdict !== "suspicious";
+  const tracks = [
+    { name: "Visual verdict", fake: result.visual.fake },
+    { name: "Audio verdict", fake: result.audio.fake },
+  ];
+  const agree = valid && verdictFor(tracks[0].fake) === verdictFor(tracks[1].fake);
+  const tone = agree ? (decision.verdict === "fake" ? "fake" : "real") : "warn";
+  const Icon = agree ? CheckCircle2 : AlertTriangle;
+  const description = !valid
+    ? "One or both model scores are invalid. Agreement cannot be assessed."
+    : agree
+      ? decision.verdict === "fake"
+        ? "Both models flag possible manipulation."
+        : "Neither model flags manipulation. This is not proof of authenticity."
+      : verdictFor(tracks[0].fake) === "fake"
+        ? "Possible visual manipulation detected while audio is not flagged."
+        : "Possible audio manipulation detected while visuals are not flagged.";
+  return (
+    <div className="panel print-avoid-break p-5">
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <GitCompare className="size-4 text-primary" /> Modality Agreement
+      </div>
+      <div className={cn("mt-5 flex flex-col items-center gap-2 rounded-lg border p-4 text-center", TONE_SOFT[tone])}>
+        <Icon className={cn("size-8", TONE_TEXT[tone])} aria-hidden="true" />
+        <div className={cn("text-lg font-semibold", TONE_TEXT[tone])}>
+          {!valid ? "INCONCLUSIVE" : agree ? "AGREEMENT" : "DISAGREEMENT"}
+        </div>
+      </div>
+      <div className="mt-4 space-y-3 text-sm">
+        {tracks.map(track => {
+          const usable = Number.isFinite(track.fake) && track.fake >= 0 && track.fake <= 100;
+          return (
+            <div key={track.name} className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">{track.name}</span>
+              <span className={cn("font-mono font-medium", TONE_TEXT[usable ? toneFor(track.fake) : "warn"])}>
+                {usable ? VERDICT_LABEL[verdictFor(track.fake)] : "Unavailable"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-4 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
 export function ScoreCards({ result }: { result: AnalysisResult }) {
   const cards = buildScoreCards(result);
   return (
-    <div className={cn("grid gap-4", result.visual && result.audio ? "md:grid-cols-3" : cards.length === 2 ? "md:grid-cols-2" : "")}>
+    <div className={cn("grid gap-4", result.file.kind === "video" && result.visual && result.audio ? "md:grid-cols-3" : cards.length === 2 ? "md:grid-cols-2" : "")}>
       {cards.map((c) => {
         const Icon = c.icon;
         const tone = c.fake !== null ? toneFor(c.fake) : "real";
@@ -114,29 +163,8 @@ export function ScoreCards({ result }: { result: AnalysisResult }) {
           </div>
         );
       })}
-      {result.visual && result.audio && (
-        <div className="panel print-avoid-break p-5">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Layers className="size-4 text-primary" /> Video + audio
-          </div>
-          <div className="mt-5 space-y-4">
-            {[{ name: "Video", fake: result.visual.fake }, { name: "Audio", fake: result.audio.fake }].map(track => (
-              <div key={track.name}>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span>{track.name}</span>
-                  <span className={cn("whitespace-nowrap font-mono font-medium tabular-nums", TONE_TEXT[toneFor(track.fake)])}>
-                    {VERDICT_LABEL[verdictFor(track.fake)]} · {percent(winningProbability(track.fake))}%
-                  </span>
-                </div>
-                <div className="flex h-2.5 overflow-hidden rounded-full">
-                  <div className="verdict-liquid" data-tone="real" style={{ width: `${realScore(track.fake)}%` }} />
-                  <div className="verdict-liquid" data-tone="fake" style={{ width: `${track.fake}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-muted-foreground">Independent model verdicts. No combined score.</p>
-        </div>
+      {result.file.kind === "video" && result.visual && result.audio && (
+        <ModalityAgreement result={result} />
       )}
     </div>
   );

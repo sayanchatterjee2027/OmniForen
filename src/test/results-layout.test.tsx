@@ -47,12 +47,29 @@ describe("classic results layout", () => {
     expect(html).not.toMatch(/\d+(?:\.\d+)?%/);
     expect(renderToStaticMarkup(<ScoreCards result={fixture} />)).toContain("90.00%");
   });
-  it("retains a three-panel layout but never creates a combined score", () => {
+  it("retains a three-panel layout with categorical modality agreement", () => {
     expect(buildScoreCards(fixture).map(c => c.fake)).toEqual([10, 90]);
     const html = renderToStaticMarkup(<ScoreCards result={fixture} />);
-    expect(html).toContain("Video + audio");
-    expect(html).toContain("No combined score");
+    expect(html).toContain("Modality Agreement");
+    expect(html).toContain("DISAGREEMENT");
+    expect(html).toContain("Possible audio manipulation detected while visuals are not flagged.");
+    expect(html).not.toContain("Video + audio");
     expect(html).toContain("90.00%");
+  });
+  it.each([
+    [10, 5, "AGREEMENT", "Neither model flags manipulation"],
+    [90, 95, "AGREEMENT", "Both models flag possible manipulation"],
+    [95, 5, "DISAGREEMENT", "Possible visual manipulation"],
+    [5, 95, "DISAGREEMENT", "Possible audio manipulation"],
+    [10, NaN, "INCONCLUSIVE", "Agreement cannot be assessed"],
+  ] as const)("shows agreement for visual %s and audio %s", (v, a, status, description) => {
+    const html = renderToStaticMarkup(<ScoreCards result={{...fixture, visual: {...fixture.visual!, fake: v}, audio: {...fixture.audio!, fake: a}}} />);
+    expect(html).toContain(status);
+    expect(html).toContain(description);
+  });
+  it("does not show modality agreement without both video tracks", () => {
+    expect(renderToStaticMarkup(<ScoreCards result={{...fixture, audio: null}} />)).not.toContain("Modality Agreement");
+    expect(renderToStaticMarkup(<ScoreCards result={{...fixture, visual: null, file: {...fixture.file, kind: "audio"}}} />)).not.toContain("Modality Agreement");
   });
   it("uses the audio model as primary for audio-only media", () => {
     const html = renderToStaticMarkup(<VerdictBanner result={{...fixture, visual: null, file: {...fixture.file, kind: "audio"}}} />);
