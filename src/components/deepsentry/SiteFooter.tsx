@@ -14,6 +14,9 @@ export function SiteFooter() {
           or call <a href={`tel:${CYBERCRIME_PORTAL.helpline}`} className="text-fake">{CYBERCRIME_PORTAL.helpline}</a>.
         </p>
       </div>
+      <p className="mx-auto max-w-7xl px-4 pb-5 text-xs text-muted-foreground sm:px-6">
+        Privacy: anonymous usage statistics may include visits, device category, country and scan outcomes, retained for up to 90 days. Uploaded media, file names and IP addresses are not stored in analytics. Enable Do Not Track or Global Privacy Control in your browser to opt out.
+      </p>
     </footer>
   );
 }

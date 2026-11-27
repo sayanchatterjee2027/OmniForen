@@ -52,9 +52,9 @@ export async function recordActivity(data: z.infer<typeof activitySchema>, reque
     events = data.sessionStart ? [event, { ...event, event: "session_start" }] : [event];
   }
   try {
-    const response = await fetch(c.url + "/rest/v1/deepsentry_activity", {
-      method: "POST", headers: { ...serviceHeaders(c.service), Prefer: "return=minimal" },
-      body: JSON.stringify(events), signal: AbortSignal.timeout(1500), redirect: "error",
+    const response = await fetch(c.url + "/rest/v1/rpc/deepsentry_record_activity", {
+      method: "POST", headers: serviceHeaders(c.service),
+      body: JSON.stringify({ p_events: events }), signal: AbortSignal.timeout(1500), redirect: "error",
     });
     if (!response.ok) console.warn("DeepSentry activity write failed", response.status);
   } catch { console.warn("DeepSentry activity storage unavailable"); }
