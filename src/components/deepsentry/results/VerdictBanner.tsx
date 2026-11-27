@@ -34,52 +34,68 @@ function Ring({ value, color }: { value: number; color: string }) {
   );
 }
 
-function TrackVerdict({ name, fake, summary, caseId, secondary, overall, visualOnly }: { name: string; fake: number; summary: string; caseId: string; secondary?: number; overall?: ReturnType<typeof audiovisualVerdict>; visualOnly?: boolean }) {
-  const trackTone = toneFor(fake);
+function OverallVerdict({ decision, caseId }: { decision: NonNullable<ReturnType<typeof audiovisualVerdict>>; caseId: string }) {
+  const tone = decision.verdict === "suspicious" ? "warn" : decision.verdict;
+  const Icon = tone === "real" ? ShieldCheck : tone === "warn" ? AlertTriangle : ShieldAlert;
+  return (
+    <div className={cn("verdict-surface print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
+      <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+        <div className={cn("flex size-44 shrink-0 items-center justify-center self-center rounded-full border sm:size-48 sm:self-auto", TONE_SOFT[tone], TONE_TEXT[tone])}>
+          <Icon className="size-20" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className={cn("flex items-center gap-2 font-mono text-xs uppercase tracking-widest", TONE_TEXT[tone])}>
+            <Icon className="size-4" /> Overall video verdict
+          </div>
+          <h2 className="mt-1 text-3xl font-semibold sm:text-4xl">{VERDICT_LABEL[decision.verdict]}</h2>
+          <p className={cn("mt-1 text-sm font-medium", TONE_TEXT[tone])}>{decision.subtitle}</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Rule-based OR decision. Individual visual and audio model scores are shown below.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
+            <span className="verdict-glass rounded-full px-3 py-1">Case {caseId}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TrackVerdict({ name, fake, summary, caseId, visualOnly }: { name: string; fake: number; summary: string; caseId: string; visualOnly?: boolean }) {
+  const tone = toneFor(fake);
   const verdict = verdictFor(fake);
-  const overallVerdict = overall?.verdict ?? verdict;
-  const tone = overallVerdict === "suspicious" ? "warn" : overallVerdict;
   const winner = winningProbability(fake);
   const Icon = tone === "real" ? ShieldCheck : tone === "warn" ? AlertTriangle : ShieldAlert;
   return (
     <div className={cn("verdict-surface print-avoid-break rounded-xl border p-6 sm:p-8", TONE_SOFT[tone])}>
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
         <div className="relative shrink-0 self-center sm:self-auto">
-          <Ring value={winner} color={TONE_VAR[trackTone]} />
+          <Ring value={winner} color={TONE_VAR[tone]} />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <div>
-              <div className={cn("whitespace-nowrap font-mono text-[28px] sm:text-[32px] font-semibold leading-none tracking-tight tabular-nums", TONE_TEXT[trackTone])}>{percent(winner)}%</div>
-              <div className="mt-2 text-[11px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{overall ? "Visual " : ""}{VERDICT_LABEL[verdict]}<br />probability</div>
+              <div className={cn("whitespace-nowrap font-mono text-[28px] sm:text-[32px] font-semibold leading-none tracking-tight tabular-nums", TONE_TEXT[tone])}>{percent(winner)}%</div>
+              <div className="mt-2 text-[11px] font-medium uppercase leading-tight tracking-normal text-muted-foreground">{VERDICT_LABEL[verdict]}<br />probability</div>
             </div>
           </div>
         </div>
         <div className="min-w-0 flex-1">
           <div className={cn("flex items-center gap-2 font-mono text-xs uppercase tracking-widest", TONE_TEXT[tone])}>
-            <Icon className="size-4" /> {overall ? "Overall video verdict" : `${name} verdict`}
+            <Icon className="size-4" /> {name} verdict
           </div>
-          <h2 className="mt-1 text-3xl font-semibold sm:text-4xl">{VERDICT_LABEL[overallVerdict]}</h2>
-          {overall && <p className={cn("mt-1 text-sm font-medium", TONE_TEXT[tone])}>{overall.subtitle}</p>}
+          <h2 className="mt-1 text-3xl font-semibold sm:text-4xl">{VERDICT_LABEL[verdict]}</h2>
           {visualOnly && <p className="mt-1 text-sm text-muted-foreground">Visual only — no audio model result available.</p>}
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{overall ? "Visual: " : ""}{summary}</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{summary}</p>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
             <span className="verdict-glass rounded-full px-3 py-1" data-tone="real" data-selected={verdict === "real"}>
-              {overall ? "Visual " : ""}Real {percent(realScore(fake))}%{verdict === "real" ? " · Selected" : ""}
+              Real {percent(realScore(fake))}%{verdict === "real" ? " · Selected" : ""}
             </span>
             <span className="verdict-glass rounded-full px-3 py-1" data-tone="fake" data-selected={verdict === "fake"}>
-              {overall ? "Visual " : ""}Fake {percent(fake)}%{verdict === "fake" ? " · Selected" : ""}
+              Fake {percent(fake)}%{verdict === "fake" ? " · Selected" : ""}
             </span>
             <span className="verdict-glass rounded-full px-3 py-1">
               Case {caseId}
             </span>
           </div>
-          {secondary !== undefined && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
-              <span className="text-muted-foreground">Independent audio verdict:</span>
-              <span className="verdict-glass rounded-full px-3 py-1 font-mono text-xs" data-tone={toneFor(secondary)} data-selected="true">
-                {VERDICT_LABEL[verdictFor(secondary)]} · {percent(winningProbability(secondary))}%
-              </span>
-            </div>
-          )}
         </div>
       </div>
     </div>
@@ -87,6 +103,8 @@ function TrackVerdict({ name, fake, summary, caseId, secondary, overall, visualO
 }
 
 export function VerdictBanner({ result }: { result: AnalysisResult }) {
+  const overall = audiovisualVerdict(result);
+  if (overall) return <OverallVerdict decision={overall} caseId={result.caseId} />;
   const primary = result.visual ?? result.audio;
   if (!primary) return null;
   return <TrackVerdict
@@ -94,8 +112,6 @@ export function VerdictBanner({ result }: { result: AnalysisResult }) {
     fake={primary.fake}
     summary={primary.summary}
     caseId={result.caseId}
-    secondary={result.visual && result.audio ? result.audio.fake : undefined}
-    overall={audiovisualVerdict(result)}
     visualOnly={result.file.kind === "video" && !!result.visual && !result.audio}
   />;
 }
