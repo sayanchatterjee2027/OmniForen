@@ -663,36 +663,23 @@ def load_audio_with_ffmpeg(path):
 # ============================================================
 
 def create_segments(audio):
-
+    """Use 50% overlapping windows and repeat-pad the final partial window."""
     segments = []
-
     total_samples = len(audio)
+    step = TARGET_SAMPLES // 2
 
-    for start in range(
-        0,
-        total_samples,
-        TARGET_SAMPLES
-    ):
-
-        segment = audio[
-            start:start + TARGET_SAMPLES
-        ]
-
-        if len(segment) < TARGET_SAMPLES * 0.25:
+    for start in range(0, total_samples, step):
+        segment = audio[start:start + TARGET_SAMPLES]
+        length = len(segment)
+        if length < TARGET_SAMPLES * 0.25:
             break
-
-        if len(segment) < TARGET_SAMPLES:
-
-            padding = (
-                TARGET_SAMPLES - len(segment)
-            )
-
-            segment = F.pad(
-                segment,
-                (0, padding)
-            )
-
+        if length < TARGET_SAMPLES:
+            repeats = (TARGET_SAMPLES + length - 1) // length
+            segment = segment.repeat(repeats)[:TARGET_SAMPLES]
         segments.append(segment)
+        # Stop once the end is covered; do not add redundant padded windows.
+        if start + TARGET_SAMPLES >= total_samples:
+            break
 
     return segments
 
