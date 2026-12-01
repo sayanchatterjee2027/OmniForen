@@ -1,4 +1,6 @@
 import { Info, Printer, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { MultimodalTimeline } from "./MultimodalTimeline";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { Button } from "@/components/ui/button";
 import { fmtBytes, fmtDate } from "@/lib/format";
@@ -13,6 +15,7 @@ import { ScoreCards } from "./ScoreCards";
 import { VerdictBanner } from "./VerdictBanner";
 
 export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; onReset: () => void }) {
+  const [selectedFrame, setSelectedFrame] = useState(0);
   return (
     <div className="space-y-6">
       {/* Printed report header */}
@@ -55,7 +58,8 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
 
       <VerdictBanner result={result} />
       <ScoreCards result={result} />
-      {result.visual && <HeatmapViewer visual={result.visual} />}
+      {result.file.kind === "video" && result.visual && result.audio && <MultimodalTimeline result={result} selected={selectedFrame} onSelect={setSelectedFrame} />}
+      {result.visual && <HeatmapViewer visual={result.visual} selected={selectedFrame} onSelect={setSelectedFrame} />}
       <MetricsGrid result={result} />
 
       <div className="grid gap-4 md:grid-cols-2">

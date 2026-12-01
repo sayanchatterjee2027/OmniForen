@@ -1,5 +1,6 @@
 """Inference for frontend-sampled media, preserving original preprocessing."""
 import json
+import warnings
 from pathlib import Path
 
 import cv2
@@ -7,8 +8,8 @@ import numpy as np
 
 from multimodal.model_loading import load_classifier
 from multimodal.multimodal_detection import (
-    VISUAL_MODEL_PATH, SEQUENCE_LENGTH, visual_components, prediction_scores,
-    attach_gradcam, detect_image, detect_audio, independent_results,
+    VISUAL_MODEL_PATH, IMAGE_MODEL_PATH, SEQUENCE_LENGTH, visual_components, prediction_scores,
+    attach_gradcam, generate_gradcam, detect_image, detect_audio, independent_results,
 )
 
 
@@ -17,7 +18,7 @@ def detect_sampled_video(paths, output_dir):
         raise ValueError("Exactly 30 sampled frames are required")
     resnet, detector, preprocess_input = visual_components()
     faces = []
-    first_box = None
+    boxes = []
     for index, path in enumerate(paths):
         frame = cv2.imread(str(path))
         if frame is None:
@@ -30,9 +31,8 @@ def detect_sampled_video(paths, output_dir):
         crop = frame[y:min(frame.shape[0], y + h), x:min(frame.shape[1], x + w)]
         if w <= 0 or h <= 0 or crop.size == 0:
             raise ValueError("Invalid sampled face crop")
-        if index == 0:
-            first_box = {"x": x / frame.shape[1], "y": y / frame.shape[0],
-                         "w": crop.shape[1] / frame.shape[1], "h": crop.shape[0] / frame.shape[0]}
+        boxes.append({"x": x / frame.shape[1], "y": y / frame.shape[0],
+                      "w": crop.shape[1] / frame.shape[1], "h": crop.shape[0] / frame.shape[0]})
         faces.append(cv2.resize(crop, (224, 224)))
     original = np.array(faces, dtype=np.float32)
     batch = preprocess_input(original.copy())
@@ -41,7 +41,35 @@ def detect_sampled_video(paths, output_dir):
         raise RuntimeError("Unexpected sampled feature shape")
     model = load_classifier(VISUAL_MODEL_PATH, SEQUENCE_LENGTH)
     result = prediction_scores(model, features[np.newaxis, ...])
-    return attach_gradcam(result, original[0], batch[0], resnet, model, features, output_dir, first_box)
+    result = attach_gradcam(result, original[0], batch[0], resnet, model, features, output_dir, boxes[0])
+    # Same eight submitted-frame indices as the browser's pixel diagnostics.
+    indices = [int(i * (SEQUENCE_LENGTH - 1) / 7 + 0.5) for i in range(8)]
+    evidence = [{"index": index} for index in indices]
+    # Independent still-image classifier, NOT a temporal LSTM frame probability.
+    try:
+        image_model = load_classifier(IMAGE_MODEL_PATH, 1)
+        scores = np.asarray(image_model.predict(features[indices, np.newaxis, :], verbose=0))
+        if (scores.shape != (len(indices), 2) or not np.isfinite(scores).all()
+                or np.any(scores < 0) or not np.allclose(scores.sum(axis=1), 1, atol=1e-5)):
+            raise RuntimeError("Invalid frame classifier probabilities")
+        for entry, score in zip(evidence, scores):
+            entry["fake"] = float(score[1])
+    except Exception as exc:
+        warnings.warn(f"Frame classifier evidence unavailable: {exc}", RuntimeWarning)
+    # Each map differentiates the unchanged full-sequence fake score with
+    # respect to that exact frame. Reuse first-frame map; keep memory bounded.
+    for entry in evidence:
+        index = entry["index"]
+        try:
+            heat = result.get("gradcam_map") if index == 0 else None
+            if heat is None:
+                heat = generate_gradcam(batch[index], resnet, model, features, frame_index=index).tolist()
+            entry["gradcam_map"] = heat
+            entry["gradcam_box"] = boxes[index]
+        except Exception as exc:
+            warnings.warn(f"Grad-CAM unavailable for sampled frame {index}: {exc}", RuntimeWarning)
+    result["frame_evidence"] = evidence
+    return result
 
 
 def analyze_sampled(manifest, output_dir):

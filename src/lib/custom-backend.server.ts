@@ -1,4 +1,4 @@
-import type { AIResponse, Artifact, AudioAIResult, ModelAttribution, Region, VisualAIResult } from "./analysis-types";
+import type { AIResponse, Artifact, AudioAIResult, AudioSegmentScore, FrameModelEvidence, ModelAttribution, Region, VisualAIResult } from "./analysis-types";
 
 /**
  * Adapter for the team's own detection backend (ResNet-50 + LSTM + AASIST-L).
@@ -103,6 +103,40 @@ function parseAttribution(o: Record<string, unknown>): ModelAttribution | null {
   return { map: map as number[][], box: { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) } };
 }
 
+function strictFraction(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v * 100 : null;
+}
+
+function parseFrameEvidence(raw: unknown, count: number): FrameModelEvidence[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<number>();
+  const entries: FrameModelEvidence[] = [];
+  for (const value of raw.slice(0, 30)) {
+    const o = asRecord(value);
+    if (!o) continue;
+    const index = o.index;
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= count || seen.has(index)) continue;
+    seen.add(index);
+    entries.push({ index, fake: strictFraction(o.fake), attribution: parseAttribution(o) });
+  }
+  return entries.sort((a, b) => a.index - b.index);
+}
+
+function parseAudioSegments(raw: unknown): AudioSegmentScore[] {
+  if (!Array.isArray(raw)) return [];
+  const entries: AudioSegmentScore[] = [];
+  for (const value of raw.slice(0, 128)) {
+    const o = asRecord(value);
+    if (!o) continue;
+    const { start, end } = o;
+    const fake = strictFraction(o.fake);
+    if (typeof start !== "number" || typeof end !== "number" || !Number.isFinite(start) ||
+      !Number.isFinite(end) || start < 0 || end <= start || end > 20.01 || fake === null) continue;
+    entries.push({ start, end, fake });
+  }
+  return entries.sort((a, b) => a.start - b.start).filter((entry, i, all) => i === 0 || entry.start >= all[i - 1]!.end);
+}
+
 function parseVisual(root: Record<string, unknown>, frameCount: number): VisualAIResult | null {
   if ("visual" in root && !asRecord(root["visual"])) throw new Error("Missing visual model result");
   const o = asRecord(pick(root, "visual", "image", "video", "frames_result")) ?? root;
@@ -118,6 +152,7 @@ function parseVisual(root: Record<string, unknown>, frameCount: number): VisualA
   return {
     fakeProbability: fake,
     modelAttribution: parseAttribution(o),
+    frameEvidence: parseFrameEvidence(o.frame_evidence, frameCount),
     frameScores,
     keyFrame,
     modelGradcam: typeof root["gradcam"] === "string" && root["gradcam"].startsWith("data:image/jpeg;base64,")
@@ -134,6 +169,7 @@ function parseAudio(root: Record<string, unknown>): AudioAIResult | null {
   const o = asRecord(pick(root, "audio", "voice", "speech")) ?? root;
   return {
     fakeProbability: fakeProbability(o),
+    segments: parseAudioSegments(o.segments),
     artifacts: parseArtifacts(o["artifacts"]),
     summary: String(pick(o, "summary", "explanation", "reason") ?? "").slice(0, 600),
     transcriptSnippet: String(pick(o, "transcript", "transcriptSnippet") ?? "").slice(0, 300),

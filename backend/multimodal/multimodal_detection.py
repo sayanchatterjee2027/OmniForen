@@ -437,7 +437,7 @@ def detect_visual(video_path, output_dir=None):
     return attach_gradcam(result, original_faces_array[0], faces_array[0], resnet, model, features, output_dir)
 
 
-def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
+def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence, frame_index=0):
     """
     Generate Grad-CAM heatmap for the FAKE prediction.
 
@@ -484,7 +484,7 @@ def generate_gradcam(face_image, resnet_model, lstm_model, feature_sequence):
         # Replace the selected frame's 2048 features
         sequence = tf.tensor_scatter_nd_update(
             sequence,
-            indices=[[0]],
+            indices=[[frame_index]],
             updates=[pooled_features[0]]
         )
 
@@ -866,7 +866,14 @@ def detect_audio(audio_path):
 
     return {
         "real": average_bonafide,
-        "fake": average_spoof
+        "fake": average_spoof,
+        # Actual scored intervals, excluding zero-padding and discarded tails.
+        "segments": [
+            {"start": i * TARGET_SAMPLES / TARGET_SR,
+             "end": min((i + 1) * TARGET_SAMPLES, len(audio)) / TARGET_SR,
+             "fake": score}
+            for i, score in enumerate(spoof_scores)
+        ],
     }
 
 

@@ -117,8 +117,22 @@ def test_sampled_frontend_api(client, media, kind):
         assert 0 < box["w"] <= 1 and 0 < box["h"] <= 1
         assert box["x"] + box["w"] <= 1.000001 and box["y"] + box["h"] <= 1.000001
         assert visual["key_frame"] == 0
+        if kind == "video":
+            entries = visual["frame_evidence"]
+            assert [e["index"] for e in entries] == [0, 4, 8, 12, 17, 21, 25, 29]
+            for entry in entries:
+                assert 0 <= entry["fake"] <= 1
+                grid = np.asarray(entry["gradcam_map"])
+                assert grid.shape == (7, 7)
+                assert np.isfinite(grid).all() and (grid >= 0).all() and (grid <= 1).all()
+            assert entries[0]["gradcam_map"] == visual["gradcam_map"]
     if kind != "image":
         assert_scores(result["audio"])
+        segments = result["audio"]["segments"]
+        assert len(segments) == 1  # 5s fixture: trailing 0.9625s is discarded
+        assert segments[0]["start"] == 0
+        assert segments[0]["end"] == pytest.approx(64600 / 16000)
+        assert segments[0]["fake"] == pytest.approx(result["audio"]["fake"])
 
 
 def test_disagreeing_tracks_keep_original_scores():

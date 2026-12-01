@@ -3,6 +3,8 @@ import type {
   AnalysisResult,
   AudioResult,
   FrameScore,
+  FrameEvidence,
+  HeatmapData,
   MediaKind,
   VisualResult,
 } from "../analysis-types";
@@ -94,7 +96,7 @@ export async function runAnalysis(
   let width: number | null = null;
   let height: number | null = null;
   let duration: number | null = null;
-  let frames: { t: number; forensic: ForensicFrame }[] = [];
+  let frames: { t: number; index: number; forensic: ForensicFrame }[] = [];
   let aiFrames: string[] = [];
 
   if (kind === "image") {
@@ -104,7 +106,7 @@ export async function runAnalysis(
     const canvas = toCanvas(img, width, height, 1600);
     URL.revokeObjectURL(img.src);
     onStage("forensics");
-    frames = [{ t: 0, forensic: await analyzeCanvas(canvas) }];
+    frames = [{ t: 0, index: 0, forensic: await analyzeCanvas(canvas) }];
     aiFrames = [canvasToJpeg(canvas, 1024, 0.9)];
   } else if (kind === "video") {
     onStage("frames");
@@ -113,8 +115,11 @@ export async function runAnalysis(
     height = ex.height;
     duration = ex.duration;
     onStage("forensics");
-    const forensicFrames = Array.from({ length: 8 }, (_, i) => ex.frames[Math.round(i * (ex.frames.length - 1) / 7)]!);
-    for (const f of forensicFrames) frames.push({ t: f.t, forensic: await analyzeCanvas(f.canvas) });
+    const indices = Array.from({ length: 8 }, (_, i) => Math.round(i * (ex.frames.length - 1) / 7));
+    for (const index of indices) {
+      const f = ex.frames[index]!;
+      frames.push({ t: f.t, index, forensic: await analyzeCanvas(f.canvas) });
+    }
     aiFrames = ex.frames.map((f) => modelFrame(f.canvas));
   }
 
@@ -164,8 +169,8 @@ export async function runAnalysis(
       d /= frames.length - 1;
       temporal = Math.round(100 * Math.min(1, Math.max(0, (d - 0.06) / 0.2)));
     }
-    const frameScores: FrameScore[] = frames.map((f, i) => {
-      const aiScore = v ? (v.frameScores[i] ?? (kind === "image" ? v.fakeProbability : null)) : null;
+    const frameScores: FrameScore[] = frames.map(f => {
+      const aiScore = v ? (v.frameScores[f.index] ?? (kind === "image" ? v.fakeProbability : null)) : null;
       return {
         t: +f.t.toFixed(2),
         label: kind === "video" ? ((duration ?? 0) < 60 ? `${f.t.toFixed(1)}s` : fmtTime(f.t)) : "Image",
@@ -176,16 +181,29 @@ export async function runAnalysis(
     });
     const meanForensic = frames.reduce((a, f) => a + f.forensic.forensic, 0) / frames.length;
     const forensic = Math.round(temporal === null ? meanForensic : 0.75 * meanForensic + 0.25 * temporal);
-    const keyIdx = v?.modelAttribution ? 0 : v
-      ? v.keyFrame
-      : frameScores.reduce((best, f, i, arr) => (f.fake > arr[best]!.fake ? i : best), 0);
-    const key = frames[keyIdx] ?? frames[0]!;
-    const pixel = key.forensic;
-    const pixelMap = Array.from({ length: pixel.rows }, (_, y) => Array.from(pixel.heat.slice(y * pixel.cols, (y + 1) * pixel.cols)));
-    const regions = activationRegions(pixelMap, { x: 0, y: 0, w: Math.min(1, pixel.cols * BLOCK / pixel.canvas.width), h: Math.min(1, pixel.rows * BLOCK / pixel.canvas.height) }, 0.6, "Pixel anomaly");
-    const attribution = v?.modelAttribution ?? null;
-    const modelRegions = attribution ? activationRegions(attribution.map, attribution.box, 0.7, "High activation") : [];
-    const modelHasSignal = attribution?.map.some(row => row.some(value => value > 0)) ?? false;
+    const key = frames.find(f => f.index === (v?.modelAttribution ? 0 : v?.keyFrame)) ?? frames[0]!;
+    function makeEvidence(f: typeof key): FrameEvidence {
+      const pixel = f.forensic;
+      const pixelMap = Array.from({ length: pixel.rows }, (_, y) => Array.from(pixel.heat.slice(y * pixel.cols, (y + 1) * pixel.cols)));
+      const modelEvidence = v?.frameEvidence?.find(entry => entry.index === f.index);
+      const attribution = modelEvidence?.attribution ?? (f.index === 0 ? v?.modelAttribution : null);
+      const heatmap: HeatmapData = {
+        original: pixel.canvas.toDataURL("image/jpeg", 0.9),
+        heat: renderHeatmap(pixel, []),
+        ela: pixel.elaCanvas.toDataURL("image/jpeg", 0.85),
+        width: pixel.canvas.width,
+        height: pixel.canvas.height,
+        regions: activationRegions(pixelMap, { x: 0, y: 0, w: Math.min(1, pixel.cols * BLOCK / pixel.canvas.width), h: Math.min(1, pixel.rows * BLOCK / pixel.canvas.height) }, 0.6, "Pixel anomaly"),
+        modelGradcam: f.index === 0 ? v?.modelGradcam ?? null : null,
+        modelHeat: attribution ? renderModelAttribution(attribution, pixel.canvas.width, pixel.canvas.height) : null,
+        modelRegions: attribution ? activationRegions(attribution.map, attribution.box, 0.7, "High activation") : [],
+        modelHasSignal: attribution?.map.some(row => row.some(value => value > 0)) ?? false,
+        frameLabel: kind === "video" ? `Frame at ${f.t.toFixed(2)}s` : null,
+      };
+      return { t: f.t, index: f.index, heatmap, ela: pixel.elaScore, noise: pixel.noiseScore,
+        forensic: pixel.forensic, imageFake: modelEvidence?.fake ?? null };
+    }
+    const frameEvidence = frames.map(makeEvidence);
     const ela = Math.round(frames.reduce((a, f) => a + f.forensic.elaScore, 0) / frames.length);
     const noise = Math.round(frames.reduce((a, f) => a + f.forensic.noiseScore, 0) / frames.length);
     const artifacts = v?.artifacts.length
@@ -207,19 +225,8 @@ export async function runAnalysis(
       summary:
         v?.summary ||
         "Trained visual model prediction; browser forensic checks are supporting indicators only.",
-      heatmap: {
-        original: key.forensic.canvas.toDataURL("image/jpeg", 0.9),
-        heat: renderHeatmap(key.forensic, []),
-        ela: key.forensic.elaCanvas.toDataURL("image/jpeg", 0.85),
-        width: key.forensic.canvas.width,
-        height: key.forensic.canvas.height,
-        regions,
-        modelGradcam: v?.modelGradcam ?? null,
-        modelHeat: attribution ? renderModelAttribution(attribution, pixel.canvas.width, pixel.canvas.height) : null,
-        modelRegions,
-        modelHasSignal,
-        frameLabel: kind === "video" ? `Frame at ${fmtTime(key.t)}` : null,
-      },
+      heatmap: frameEvidence.find(f => f.index === key.index)!.heatmap,
+      ...(kind === "video" ? { frameEvidence } : {}),
     };
   }
 
@@ -251,6 +258,7 @@ export async function runAnalysis(
       pitchSeries: signal.pitchSeries,
       duration: audioDuration,
       sampleRate,
+      segments: a?.segments ?? [],
     };
   }
 

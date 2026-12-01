@@ -21,6 +21,18 @@ export interface ModelAttribution {
   box: { x: number; y: number; w: number; h: number }; // normalized first analysed frame crop
 }
 
+export interface FrameModelEvidence {
+  index: number; // exact submitted frame index
+  fake: number | null; // independent still-image classifier score, 0-100
+  attribution: ModelAttribution | null; // full-sequence Grad-CAM
+}
+
+export interface AudioSegmentScore {
+  start: number;
+  end: number;
+  fake: number; // 0-100
+}
+
 export interface VisualAIResult {
   fakeProbability: number; // 0-100
   frameScores: number[]; // per submitted frame, 0-100
@@ -29,6 +41,7 @@ export interface VisualAIResult {
   keyFrame: number;
   modelGradcam?: string | null;
   modelAttribution?: ModelAttribution | null;
+  frameEvidence?: FrameModelEvidence[];
   summary: string;
 }
 
@@ -38,6 +51,7 @@ export interface AudioAIResult {
   artifacts: Artifact[];
   summary: string;
   transcriptSnippet: string;
+  segments?: AudioSegmentScore[];
 }
 
 export interface AIResponse {
@@ -68,6 +82,16 @@ export interface HeatmapData {
   modelHasSignal?: boolean;
 }
 
+export interface FrameEvidence {
+  t: number;
+  index: number;
+  heatmap: HeatmapData;
+  ela: number;
+  noise: number;
+  forensic: number;
+  imageFake: number | null;
+}
+
 export interface VisualResult {
   fake: number;
   ai: number | null;
@@ -79,6 +103,7 @@ export interface VisualResult {
   artifacts: Artifact[];
   summary: string;
   heatmap: HeatmapData;
+  frameEvidence?: FrameEvidence[];
 }
 
 export interface AudioFeatures {
@@ -102,6 +127,7 @@ export interface AudioResult {
   pitchSeries: { t: number; hz: number }[];
   duration: number;
   sampleRate: number;
+  segments?: AudioSegmentScore[];
 }
 
 export interface FileInfo {

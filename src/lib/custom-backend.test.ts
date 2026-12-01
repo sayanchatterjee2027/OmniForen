@@ -83,3 +83,21 @@ it("preserves valid model attribution coordinates and rejects malformed grids", 
   expect(parseCustomBackendReply({visual},imgInput).visual?.modelAttribution).toEqual({map:visual.gradcam_map,box});
   expect(parseCustomBackendReply({visual:{...visual,gradcam_map:[[2]]}},imgInput).visual?.modelAttribution).toBeNull();
 });
+
+it("parses indexed frame evidence and real audio intervals without inventing missing scores", () => {
+  const input = { kind: "video" as const, frames: Array(30).fill("data:image/jpeg;base64,x"), audio: "UklGRg==" };
+  const box = { x: .2, y: .1, w: .4, h: .6 };
+  const result = parseCustomBackendReply({
+    visual: { fake: .4, frame_evidence: [
+      { index: 4, fake: .8, gradcam_map: [[.2, 1]], gradcam_box: box },
+      { index: 8, fake: null }, { index: 30, fake: .9 }
+    ] },
+    audio: { fake: .7, segments: [{ start: 0, end: 4.0375, fake: .7 }, { start: 4, end: 3, fake: .5 }] }
+  }, input);
+  expect(result.visual?.frameEvidence).toEqual([
+    { index: 4, fake: 80, attribution: { map: [[.2, 1]], box } },
+    { index: 8, fake: null, attribution: null },
+  ]);
+  expect(result.audio?.segments).toEqual([{ start: 0, end: 4.0375, fake: 70 }]);
+  expect(result.visual?.fakeProbability).toBe(40);
+});

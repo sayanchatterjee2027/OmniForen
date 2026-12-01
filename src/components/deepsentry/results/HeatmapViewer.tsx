@@ -7,9 +7,12 @@ import { cn } from "@/lib/utils";
 
 type Mode = "model" | "heat" | "original" | "ela";
 
-export function HeatmapViewer({ visual }: { visual: VisualResult }) {
-  const h = visual.heatmap;
-  const [mode, setMode] = useState<Mode>(h.modelHeat ? "model" : "heat");
+export function HeatmapViewer({ visual, selected = 0, onSelect }: { visual: VisualResult; selected?: number; onSelect?: (index: number) => void }) {
+  const frames = visual.frameEvidence ?? [];
+  const frame = frames[selected] ?? frames[0];
+  const h = frame?.heatmap ?? visual.heatmap;
+  const [preferredMode, setMode] = useState<Mode>(h.modelHeat ? "model" : "heat");
+  const mode = preferredMode === "model" && !h.modelHeat ? "heat" : preferredMode;
   const [opacity, setOpacity] = useState(75);
   const [boxes, setBoxes] = useState(true);
   const isModel = mode === "model";
@@ -31,7 +34,7 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
           <h3 className="mt-1 text-xl font-semibold">{isModel ? "Regions influencing the model" : mode === "heat" ? "Pixel forensic indicators" : mode === "ela" ? "Compression error levels" : "Analysed original frame"}</h3>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {h.frameLabel ? h.frameLabel + ". " : ""}
-            {isModel ? "Grad-CAM shows positive contributions to the fake-class score in the first analysed face. It does not locate confirmed edits." : "Pixel compression and noise indicators compare local residual patterns. Heatmap colors show relative diagnostic strength, not proof of manipulation."}
+            {isModel ? "Grad-CAM shows positive contributions to the fake-class score in the selected face, conditioned on the full video sequence when applicable. It does not locate confirmed edits." : "Pixel compression and noise indicators compare local residual patterns. Heatmap colors show relative diagnostic strength, not proof of manipulation."}
           </p>
         </div>
         <div className="no-print flex flex-wrap rounded-lg border border-border bg-secondary p-1 text-xs">
@@ -43,6 +46,19 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
           ))}
         </div>
       </div>
+      {frames.length > 1 && onSelect && (
+        <div className="no-print mt-5 space-y-3 rounded-lg border border-border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <strong>Sampled frame {(frames.indexOf(frame!) + 1)} / {frames.length}</strong>
+            <span className="font-mono text-primary">{frame?.t.toFixed(2)}s</span>
+          </div>
+          <Slider aria-label="Evidence frame timestamp" aria-valuetext={`${frame?.t.toFixed(2)} seconds`} min={0} max={frames.length - 1} step={1} value={[frames.indexOf(frame!)]} onValueChange={v => onSelect(v[0] ?? 0)} />
+          <div className="flex flex-wrap justify-between gap-1">
+            {frames.map((f, i) => <button key={f.index} type="button" aria-pressed={f === frame} onClick={() => onSelect(i)} className={cn("rounded px-1 py-1 font-mono text-[10px]", f === frame ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{f.t.toFixed(2)}s</button>)}
+          </div>
+          <p className="text-xs text-muted-foreground">Select an analyzed frame. Grad-CAM explains the video model's sequence prediction, not a separate per-frame verdict.</p>
+        </div>
+      )}
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_220px]">
         <div className="flex items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
           <div className="relative shrink-0" style={{ width: `min(100%, ${560 * h.width / h.height}px)`, aspectRatio: `${h.width} / ${h.height}` }}>
@@ -76,8 +92,9 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
           {isOverlay && regions.length === 0 && <p className="text-xs leading-relaxed text-muted-foreground">{isModel ? (h.modelHasSignal ? "No cells exceed the high-activation threshold." : "No positive fake-class activation was found in this face.") : "No pixel regions exceeded the anomaly threshold. A low or zero score can also reflect insufficient usable texture."}</p>}
           <div className="space-y-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs">
             {isOverlay && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{isModel ? "High-activation regions" : "Pixel regions"}</span><span className="tabular-nums">{regions.length}</span></div>}
-            <div className="flex justify-between"><span className="text-muted-foreground">Compression anomaly</span><span>{visual.ela}%</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Noise mismatch</span><span>{visual.noise}%</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Compression anomaly</span><span>{frame?.ela ?? visual.ela}%</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Noise mismatch</span><span>{frame?.noise ?? visual.noise}%</span></div>
+            {frame && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Still-image fake score</span><span>{frame.imageFake === null ? "Unavailable" : `${frame.imageFake.toFixed(2)}%`}</span></div>}
             {visual.temporal !== null && <div className="flex justify-between"><span className="text-muted-foreground">Frame flicker</span><span>{visual.temporal}%</span></div>}
           </div>
           {mode === "heat" && <p className="text-xs text-muted-foreground">Flagged pixel regions exceed 60% diagnostic strength. Noise indicators include unusually high or low local residuals; ordinary image texture can also produce signals.</p>}
@@ -91,7 +108,7 @@ export function HeatmapViewer({ visual }: { visual: VisualResult }) {
         </figcaption>
         <img src={h.modelGradcam} alt="Model Grad-CAM face crop" className="mx-auto w-full max-w-xs rounded-md" />
       </figure>}
-      {!h.modelHeat && !h.modelGradcam && <p className="mt-4 text-xs text-muted-foreground">Model Grad-CAM unavailable for this scan. Only pixel diagnostics are shown.</p>}
+      {!h.modelHeat && !h.modelGradcam && <p className="mt-4 text-xs text-muted-foreground">Model Grad-CAM unavailable for this selected frame. Only pixel diagnostics are shown.</p>}
     </section>
   );
 }
