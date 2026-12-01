@@ -3,7 +3,7 @@ import type { AudioResult } from "@/lib/analysis-types";
 import { TONE_BG, fmtDuration, toneFor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChartCard } from "./Charts";
-import { MAX_ANALYSIS_SECONDS } from "@/lib/forensics/audio";
+import { ANALYSIS_RATE, MAX_ANALYSIS_SECONDS } from "@/lib/forensics/audio";
 
 const axis = { stroke: "var(--muted-foreground)", fontSize: 11, tickLine: false, axisLine: false } as const;
 const tooltipStyle = {
@@ -45,6 +45,30 @@ function AudioTimeAxis({ duration, label }: { duration: number; label: string })
   );
 }
 
+export const AMPLITUDE_TICKS = [1, 0.5, 0].map(value => ({
+  position: (1 - value) * 100,
+  label: String(value),
+}));
+const maxFrequency = ANALYSIS_RATE / 2000;
+export const FREQUENCY_TICKS = [1, 0.75, 0.5, 0.25, 0].map(fraction => ({
+  position: (1 - fraction) * 100,
+  label: String(maxFrequency * fraction),
+}));
+
+function AudioValueAxis({ label, ticks }: { label: string; ticks: { position: number; label: string }[] }) {
+  return (
+    <div role="group" aria-label={label} className="relative h-full w-full border-r border-border font-mono text-[10px] tabular-nums text-muted-foreground">
+      <span className="absolute left-0 top-1/2 -translate-y-1/2 rotate-180 whitespace-nowrap [writing-mode:vertical-rl]">{label}</span>
+      {ticks.map(tick => (
+        <div key={tick.label} className="absolute right-0" style={{ top: `${tick.position}%` }}>
+          <span className="absolute right-0 top-0 w-1.5 border-t border-border" aria-hidden="true" />
+          <span className="absolute right-2 top-0 -translate-y-1/2 whitespace-nowrap">{tick.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function AudioPanel({ audio }: { audio: AudioResult }) {
   const features = [
     { label: "Monotone pitch", value: audio.features.pitchStability, hint: "Real voices wander in pitch" },
@@ -64,19 +88,30 @@ export function AudioPanel({ audio }: { audio: AudioResult }) {
             {fmtDuration(audio.duration)} · {(audio.sampleRate / 1000).toFixed(1)} kHz
           </p>
         </div>
-        <div className="mt-5 flex h-20 items-center gap-px">
-          {audio.waveform.map((p, i) => (
-            <span key={i} className="flex-1 rounded-full bg-primary/70" style={{ height: `${Math.max(3, p * 100)}%` }} />
-          ))}
+        <div className="mt-5 grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2">
+          <div className="h-20">
+            <AudioValueAxis label="Peak amplitude" ticks={AMPLITUDE_TICKS} />
+          </div>
+          <div className="flex h-20 min-w-0 items-end gap-px overflow-hidden">
+            {audio.waveform.map((p, i) => (
+              <span key={i} className="min-w-0 flex-1 rounded-t-full bg-primary/70" style={{ height: `${Math.max(0, Math.min(1, p)) * 100}%` }} />
+            ))}
+          </div>
+          <div className="col-start-2 min-w-0">
+            <AudioTimeAxis duration={audio.duration} label="Waveform time in seconds" />
+          </div>
         </div>
-        <AudioTimeAxis duration={audio.duration} label="Waveform time in seconds" />
-        <div className="mt-4 overflow-hidden rounded-lg border border-border">
-          <img src={audio.spectrogram} alt="Audio spectrogram" className="h-40 w-full object-fill [image-rendering:pixelated]" />
-        </div>
-        <AudioTimeAxis duration={audio.duration} label="Spectrogram time in seconds" />
-        <div className="mt-1 flex flex-wrap justify-between gap-x-3 font-mono text-[10px] text-muted-foreground">
-          <span>0 Hz (bottom) → 16 kHz (top)</span>
-          <span>Time (s) →</span>
+        <div className="mt-4 grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2">
+          <div className="h-40">
+            <AudioValueAxis label="Frequency (kHz)" ticks={FREQUENCY_TICKS} />
+          </div>
+          <div className="h-40 min-w-0 overflow-hidden rounded-lg ring-1 ring-inset ring-border">
+            <img src={audio.spectrogram} alt="Audio spectrogram" className="h-full w-full object-fill [image-rendering:pixelated]" />
+          </div>
+          <div className="col-start-2 min-w-0">
+            <AudioTimeAxis duration={audio.duration} label="Spectrogram time in seconds" />
+            <p className="text-center font-mono text-[10px] text-muted-foreground">Time (s)</p>
+          </div>
         </div>
         {audio.duration > MAX_ANALYSIS_SECONDS && (
           <p className="mt-1 text-[11px] text-muted-foreground">Waveform and spectrogram show the first {MAX_ANALYSIS_SECONDS} seconds.</p>

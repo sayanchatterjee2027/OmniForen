@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioTimeTicks } from "@/components/deepsentry/results/AudioPanel";
+import { AMPLITUDE_TICKS, FREQUENCY_TICKS, audioTimeTicks } from "@/components/deepsentry/results/AudioPanel";
 
 describe("audio visualization time axis", () => {
   it("labels a five-second clip with one-second intervals", () => {
@@ -25,5 +25,20 @@ describe("audio visualization time axis", () => {
 
   it.each([0, -1, NaN, Infinity])("omits invalid durations: %s", duration => {
     expect(audioTimeTicks(duration)).toEqual([]);
+  });
+});
+
+describe("audio visualization value axes", () => {
+  it("uses a zero-based normalized peak amplitude scale", () => {
+    expect(AMPLITUDE_TICKS).toEqual([
+      { position: 0, label: "1" },
+      { position: 50, label: "0.5" },
+      { position: 100, label: "0" },
+    ]);
+  });
+
+  it("uses the analysis sample rate for the spectrogram frequency scale", () => {
+    expect(FREQUENCY_TICKS.map(tick => tick.label)).toEqual(["16", "12", "8", "4", "0"]);
+    expect(FREQUENCY_TICKS.map(tick => tick.position)).toEqual([0, 25, 50, 75, 100]);
   });
 });
