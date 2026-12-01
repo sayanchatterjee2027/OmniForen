@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/deepsentry/SiteHeader";
 import { UploadZone } from "@/components/deepsentry/UploadZone";
 import { ResultsDashboard } from "@/components/deepsentry/results/ResultsDashboard";
 import { Button } from "@/components/ui/button";
-import { analyzeWithAI } from "@/lib/analyze.functions";
+import { analyzeWithAI, decodeVideoOnServer } from "@/lib/analyze.functions";
 import { trackVisit, trackActivity, scanActivity, failedScan } from "@/lib/activity";
 import type { AnalysisResult, MediaKind } from "@/lib/analysis-types";
 import { type Stage, detectKind, runAnalysis } from "@/lib/forensics/pipeline";
@@ -46,6 +46,7 @@ type State =
 function Index() {
   const [state, setState] = useState<State>({ status: "idle" });
   const ai = useServerFn(analyzeWithAI);
+  const decodeVideo = useServerFn(decodeVideoOnServer);
   const previewRef = useRef<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLElement>(null);
@@ -87,6 +88,7 @@ function Index() {
         file,
         (data) => ai({ data }),
         (stage) => setState((s) => (s.status === "analyzing" ? { ...s, stage } : s)),
+        (data) => decodeVideo({ data }),
       );
       setState({ status: "done", result });
       trackActivity(scanActivity(result));

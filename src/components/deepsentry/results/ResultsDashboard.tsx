@@ -56,6 +56,10 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
         </div>
       )}
 
+      {result.compatibilityDecoded && <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-sm">
+        <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+        <span>Compatibility decoding: frames were decoded from the original video on the server and downscaled for transfer. Pixel diagnostics may differ from native browser decoding. The original file fingerprint is preserved.</span>
+      </div>}
       <VerdictBanner result={result} />
       <ScoreCards result={result} />
       {result.file.kind === "video" && result.visual && result.audio && <MultimodalTimeline result={result} selected={selectedFrame} onSelect={setSelectedFrame} />}

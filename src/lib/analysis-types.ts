@@ -151,4 +151,5 @@ export interface AnalysisResult {
   framesAnalyzed: number; // browser forensic frames
   modelFramesAnalyzed?: number; // submitted visual model frames
   aiNotice: string | null;
+  compatibilityDecoded?: boolean;
 }

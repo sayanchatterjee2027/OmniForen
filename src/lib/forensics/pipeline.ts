@@ -26,7 +26,7 @@ import {
   renderHeatmap,
   toCanvas,
 } from "./image";
-import { extractFrames } from "./video";
+import { extractFrames, type CompatibilityDecoder } from "./video";
 import { activationRegions, renderModelAttribution } from "./attribution";
 import { analyzeFullAudio, type AIFn } from "./audio-inference";
 
@@ -81,6 +81,7 @@ export async function runAnalysis(
   file: File,
   ai: AIFn,
   onStage: (s: Stage) => void,
+  fallback?: CompatibilityDecoder,
 ): Promise<AnalysisResult> {
   const started = performance.now();
   const kind = detectKind(file);
@@ -95,6 +96,9 @@ export async function runAnalysis(
   let duration: number | null = null;
   let frames: { t: number; index: number; forensic: ForensicFrame }[] = [];
   let aiFrames: string[] = [];
+  let compatibility = false;
+  let decodedAudio: File | null = null;
+  let decodedAudioRate: number | null = null;
 
   if (kind === "image") {
     const img = await loadImage(file);
@@ -107,7 +111,10 @@ export async function runAnalysis(
     aiFrames = [canvasToJpeg(canvas, 1024, 0.9)];
   } else if (kind === "video") {
     onStage("frames");
-    const ex = await extractFrames(file, 30, 768);
+    const ex = await extractFrames(file, 30, 768, fallback);
+    compatibility = ex.compatibility === true;
+    decodedAudio = ex.audioFile ?? null;
+    decodedAudioRate = ex.audioSampleRate ?? null;
     width = ex.width;
     height = ex.height;
     duration = ex.duration;
@@ -126,9 +133,10 @@ export async function runAnalysis(
   let audioDuration = 0;
   if (kind === "audio" || kind === "video") {
     onStage("audio");
-    const buffer = await decodeAudio(file);
+    const buffer = compatibility ? (decodedAudio ? await decodeAudio(decodedAudio) : null) : await decodeAudio(file);
+    if (compatibility && decodedAudio && !buffer) throw new Error("The compatibility audio track could not be decoded; no complete verdict is available.");
     if (buffer && buffer.duration > 0.3) {
-      sampleRate = buffer.sampleRate;
+      sampleRate = decodedAudioRate ?? buffer.sampleRate;
       audioDuration = buffer.duration;
       if (kind === "audio") duration = buffer.duration;
       const analysis = await resample(buffer, ANALYSIS_RATE, MAX_ANALYSIS_SECONDS);
@@ -274,5 +282,6 @@ export async function runAnalysis(
     framesAnalyzed: frames.length,
     modelFramesAnalyzed: aiFrames.length,
     aiNotice: aiRes.notice,
+    ...(compatibility ? { compatibilityDecoded: true } : {}),
   };
 }

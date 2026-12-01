@@ -12,6 +12,7 @@ from threading import BoundedSemaphore
 from fastapi import FastAPI, File, HTTPException, UploadFile, Request
 from starlette.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
+from multimodal.video_decode import decode_video, MAX_FALLBACK_BYTES
 
 ROOT = Path(__file__).resolve().parent
 MAX_BYTES = 50 * 1024 * 1024
@@ -46,7 +47,7 @@ async def guard_requests(request: Request, call_next):
             size = int(raw)
         except ValueError:
             return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
-        limit = 4 * 1024 * 1024 if request.url.path == "/analyze/sampled" else MAX_BYTES + 1024 * 1024
+        limit = 4 * 1024 * 1024 if request.url.path in ("/analyze/sampled", "/analyze/decode-video") else MAX_BYTES + 1024 * 1024
         if size < 0 or size > limit:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
@@ -129,6 +130,38 @@ async def analyze_sampled(request: Request):
                 return await run_in_threadpool(infer, "sampled", manifest, root / "output")
         except (ValueError, TypeError, KeyError, binascii.Error):
             raise HTTPException(422, "Expected one JPEG for image, exactly 30 JPEGs for video, or a WAV clip for audio")
+    finally:
+        SLOTS.release()
+
+
+@app.post("/analyze/decode-video")
+async def decode_video_compatibility(request: Request):
+    """Private, authenticated compatibility route; temporary original bytes only."""
+    import binascii
+    if not SLOTS.acquire(blocking=False):
+        raise HTTPException(429, "Detector busy")
+    try:
+        raw = await request.body()
+        if len(raw) > 4 * 1024 * 1024:
+            raise HTTPException(413, "Compatibility upload too large")
+        try:
+            body = json.loads(raw)
+            if not isinstance(body, dict) or not isinstance(body.get("video"), str):
+                raise ValueError()
+            data = base64.b64decode(body["video"], validate=True)
+            if not data or len(data) > MAX_FALLBACK_BYTES:
+                raise HTTPException(413, "Compatibility upload exceeds 2 MiB")
+        except (ValueError, TypeError, binascii.Error):
+            raise HTTPException(422, "Invalid compatibility upload")
+        with tempfile.TemporaryDirectory(prefix="deepsentry-decode-") as directory:
+            path = Path(directory) / "original.video"
+            path.write_bytes(data)
+            try:
+                return await run_in_threadpool(decode_video, path)
+            except subprocess.TimeoutExpired:
+                raise HTTPException(504, "Compatibility decoding timed out")
+            except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                raise HTTPException(422, "Cannot decode this video within compatibility limits; try H.264 MP4")
     finally:
         SLOTS.release()
 

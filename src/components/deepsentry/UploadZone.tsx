@@ -33,8 +33,7 @@ export function UploadZone({ onFile, disabled }: { onFile: (f: File) => void; di
         </div>
         <h2 className="mt-5 text-xl font-semibold">Drop a file to scan</h2>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          Video, audio or image — up to {MAX_FILE_MB} MB. Your file is checked in your browser; only small
-          frames and a short audio clip go to the AI reviewer.
+          Video, audio or image — up to {MAX_FILE_MB} MB. Sampled frames and bounded audio chunks go to the trained models. If your browser cannot decode a video, an optional compatibility upload (up to 2 MiB) requires your permission.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {[

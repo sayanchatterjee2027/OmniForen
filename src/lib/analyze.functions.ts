@@ -28,3 +28,27 @@ export const analyzeWithAI = createServerFn({ method: "POST" })
       return { visual: null, audio: null, notice: "The trained detection backend could not complete this scan. No model verdict is available." };
     }
   });
+
+
+const compatibilityReply = z.object({
+  duration: z.number().positive().max(60),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  frames: z.array(z.object({ t: z.number().nonnegative(), image: z.string().startsWith("data:image/png;base64,") })).length(30),
+  audio: z.string().nullable(),
+  audioSampleRate: z.number().positive().nullable(),
+});
+
+export const decodeVideoOnServer = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => z.object({ video: z.string().max(2796204) }).parse(data))
+  .handler(async ({ data }) => {
+    const base = process.env["DEEPSENTRY_INTERNAL_URL"] || process.env["CUSTOM_BACKEND_URL"];
+    if (!base) throw new Error("Compatibility decoder is not configured.");
+    const res = await fetch(new URL("/analyze/decode-video", base), {
+      method: "POST", headers: { "content-type": "application/json",
+        ...(process.env["CUSTOM_BACKEND_API_KEY"] ? { authorization: `Bearer ${process.env["CUSTOM_BACKEND_API_KEY"]}` } : {}) },
+      body: JSON.stringify(data), signal: AbortSignal.timeout(90000), redirect: "manual",
+    });
+    if (!res.ok) throw new Error("Compatibility decoding failed. Try H.264 MP4; fallback supports files up to 2 MiB and 60 seconds within the evidence transfer limit.");
+    return compatibilityReply.parse(await res.json());
+  });

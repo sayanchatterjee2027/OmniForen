@@ -141,3 +141,20 @@ def test_disagreeing_tracks_keep_original_scores():
     assert result["visual"] == {"real": 0.9, "fake": 0.1, "label": "REAL"}
     assert result["audio"] == {"real": 0.1, "fake": 0.9, "label": "DEEPFAKE"}
     assert "final" not in result
+
+
+def test_compatibility_decodes_mp4v_without_audio(client, media):
+    encoded = base64.b64encode(media["video"].read_bytes()).decode("ascii")
+    reply = client.post("/analyze/decode-video", json={"video": encoded})
+    assert reply.status_code == 200, reply.text
+    data = reply.json()
+    assert data["audio"] is None
+    assert data["duration"] == pytest.approx(4.0, abs=.1)
+    assert len(data["frames"]) == 30
+    assert all(f["image"].startswith("data:image/png;base64,") for f in data["frames"])
+    assert all(a["t"] < b["t"] for a, b in zip(data["frames"], data["frames"][1:]))
+    for frame in data["frames"]:
+        raw = base64.b64decode(frame["image"].split(",", 1)[1])
+        assert cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) is not None
+    assert client.post("/analyze/decode-video", headers={"Authorization": "Bearer wrong"}, json={"video": encoded}).status_code == 401
+    assert client.post("/analyze/decode-video", json={"video": "!!!"}).status_code == 422
