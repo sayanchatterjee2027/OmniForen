@@ -67,7 +67,7 @@ def decode_video(path):
                      "-map", f"0:{video['index']}", "-frames:v", "1",
                      "-vf", "scale=w='min(384,iw)':h='min(384,ih)':force_original_aspect_ratio=decrease",
                      "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"])
-        if not image.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError("A sampled frame could not be decoded")
         decoded.append((t, image))
     for max_dim in (384, 256, 192, 128):
