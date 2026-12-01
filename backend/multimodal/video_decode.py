@@ -1,6 +1,8 @@
 """Bounded compatibility decoding of original local video bytes, without re-encoding video."""
 import base64
 import json
+import io
+import wave
 import math
 import subprocess
 import time
@@ -42,13 +44,22 @@ def decode_video(path):
         # Preserve the complete track; never silently truncate audio to fit.
         pcm = run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2",
                    *INPUT_OPTIONS, "-i", path, "-map", f"0:{audio['index']}",
-                   "-vn", "-ac", "1", "-ar", "32000", "-c:a", "pcm_s16le",
-                   "-f", "wav", "pipe:1"])
-        if len(pcm) <= 44:
-            raise ValueError("Audio stream could not be decoded")
-        audio_wav = base64.b64encode(pcm).decode("ascii")
-    frames = []
-    size = len(audio_wav or "")
+                   "-vn", "-ac", "1", "-ar", "32000", "-t", "61", "-c:a", "pcm_s16le",
+                   "-f", "s16le", "pipe:1"])
+        if not pcm or len(pcm) > MAX_DURATION * 32000 * 2 or len(pcm) % 2:
+            raise ValueError("Audio stream exceeds compatibility limits or could not be decoded")
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(32000)
+            wav.writeframes(pcm)
+        audio_wav = base64.b64encode(buffer.getvalue()).decode("ascii")
+    # Decode each requested frame once. Use lossless PNG transfer; reduce
+    # diagnostic resolution only if needed to fit the bounded response.
+    import cv2
+    import numpy as np
+    decoded = []
     for index in range(30):
         t = max(0, min(duration - 0.05, duration * (index + 0.5) / 30))
         image = run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2",
@@ -56,12 +67,30 @@ def decode_video(path):
                      "-map", f"0:{video['index']}", "-frames:v", "1",
                      "-vf", "scale=w='min(384,iw)':h='min(384,ih)':force_original_aspect_ratio=decrease",
                      "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"])
-        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+        if not image.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
             raise ValueError("A sampled frame could not be decoded")
-        data = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
-        size += len(data) + 100
-        if size > MAX_RESPONSE_BYTES:
-            raise ValueError("Decoded evidence exceeds the compatibility transfer limit")
-        frames.append({"t": t, "image": data})
-    return {"duration": duration, "width": width, "height": height, "frames": frames,
-            "audio": audio_wav, "audioSampleRate": int(audio["sample_rate"]) if audio else None}
+        decoded.append((t, image))
+    for max_dim in (384, 256, 192, 128):
+        frames = []
+        size = len(audio_wav or "")
+        for t, image in decoded:
+            if max_dim < 384:
+                mat = cv2.imdecode(np.frombuffer(image, np.uint8), cv2.IMREAD_COLOR)
+                if mat is None:
+                    raise ValueError("A sampled frame could not be decoded")
+                h, w = mat.shape[:2]
+                scale = min(1, max_dim / max(h, w))
+                mat = cv2.resize(mat, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+                ok, encoded = cv2.imencode(".png", mat, [cv2.IMWRITE_PNG_COMPRESSION, 3])
+                if not ok:
+                    raise ValueError("A sampled frame could not be encoded")
+                image = encoded.tobytes()
+            data = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
+            size += len(data) + 100
+            if size > MAX_RESPONSE_BYTES:
+                break
+            frames.append({"t": t, "image": data})
+        if len(frames) == 30:
+            return {"duration": duration, "width": width, "height": height, "frames": frames,
+                    "audio": audio_wav, "audioSampleRate": int(audio["sample_rate"]) if audio else None}
+    raise ValueError("Decoded evidence exceeds the compatibility transfer limit")
