@@ -101,3 +101,11 @@ it("parses indexed frame evidence and real audio intervals without inventing mis
   expect(result.audio?.segments).toEqual([{ start: 0, end: 4.0375, fake: 70 }]);
   expect(result.visual?.fakeProbability).toBe(40);
 });
+
+
+it("accepts the larger eight-window transport without changing window timestamps", () => {
+  const segments = Array.from({length: 8}, (_, i) => ({start: i * 4.0375, end: (i + 1) * 4.0375, fake: .2}));
+  const result = parseCustomBackendReply({audio: {fake: .2, segments}}, audioInput);
+  expect(result.audio?.segments).toHaveLength(8);
+  expect(result.audio?.segments?.at(-1)?.end).toBe(32.3);
+});

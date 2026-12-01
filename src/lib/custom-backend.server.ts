@@ -131,7 +131,7 @@ function parseAudioSegments(raw: unknown): AudioSegmentScore[] {
     const { start, end } = o;
     const fake = strictFraction(o.fake);
     if (typeof start !== "number" || typeof end !== "number" || !Number.isFinite(start) ||
-      !Number.isFinite(end) || start < 0 || end <= start || end > 20.01 || fake === null) continue;
+      !Number.isFinite(end) || start < 0 || end <= start || end > 34.01 || fake === null) continue;
     entries.push({ start, end, fake });
   }
   return entries.sort((a, b) => a.start - b.start).filter((entry, i, all) => i === 0 || entry.start >= all[i - 1]!.end);

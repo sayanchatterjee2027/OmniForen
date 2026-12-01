@@ -158,3 +158,30 @@ def test_compatibility_decodes_mp4v_without_audio(client, media):
         assert cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) is not None
     assert client.post("/analyze/decode-video", headers={"Authorization": "Bearer wrong"}, json={"video": encoded}).status_code == 401
     assert client.post("/analyze/decode-video", json={"video": "!!!"}).status_code == 422
+
+
+def test_shared_sequence_gradcam_matches_original():
+    from multimodal.multimodal_detection import (
+        VISUAL_MODEL_PATH, generate_gradcam, visual_components, prediction_scores,
+    )
+    from multimodal.model_loading import load_classifier
+    from multimodal.sequence_gradcam import extract_sequence_features, sequence_gradcam
+
+    resnet, _, preprocess = visual_components()
+    model = load_classifier(VISUAL_MODEL_PATH, 30)
+    face = cv2.resize(cv2.cvtColor(data.astronaut(), cv2.COLOR_RGB2BGR)[55:180, 165:290], (224, 224))
+    # Distinct image inputs and timestamps; not 30 copies of a single map.
+    raw = np.stack([np.roll(face, i - 15, axis=1) for i in range(30)]).astype(np.float32)
+    batch = preprocess(raw.copy())
+    reference = resnet.predict(batch, batch_size=8, verbose=0)
+    features, activations = extract_sequence_features(resnet, batch)
+    np.testing.assert_allclose(features, reference, atol=1e-5, rtol=1e-5)
+    scores = prediction_scores(model, features[None])
+    expected = prediction_scores(model, reference[None])
+    assert scores["fake"] == pytest.approx(expected["fake"], abs=1e-5)
+    maps = sequence_gradcam(resnet, model, activations, features)
+    assert maps.shape == (30, 7, 7)
+    assert np.isfinite(maps).all() and (maps >= 0).all() and (maps <= 1).all()
+    for index in (0, 14, 29):
+        old = generate_gradcam(batch[index], resnet, model, reference, frame_index=index)
+        np.testing.assert_allclose(maps[index], old, atol=0.005, rtol=0.01)

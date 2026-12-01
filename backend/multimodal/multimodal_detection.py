@@ -57,13 +57,14 @@ def prediction_scores(model, features):
     return {"real": float(prediction[0, 0]), "fake": float(prediction[0, 1])}
 
 
-def attach_gradcam(result, face, preprocessed, resnet, model, features, output_dir, face_box=None):
+def attach_gradcam(result, face, preprocessed, resnet, model, features, output_dir, face_box=None, heatmap=None):
     if output_dir is None:
         return result
     try:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-        heatmap = generate_gradcam(preprocessed, resnet, model, features)
+        if heatmap is None:
+            heatmap = generate_gradcam(preprocessed, resnet, model, features)
         output_path = output_dir / "gradcam_frame_01.jpg"
         create_gradcam_overlay(face, heatmap, str(output_path))
         result["gradcam"] = str(output_path.resolve())

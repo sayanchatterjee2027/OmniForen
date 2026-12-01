@@ -5,7 +5,9 @@ import { AI_RATE, encodeWavBase64 } from "./audio";
 // and discard only a final partial window shorter than one quarter.
 export const MODEL_WINDOW_SAMPLES = 64600;
 const MIN_WINDOW_SAMPLES = MODEL_WINDOW_SAMPLES / 4;
-export const CHUNK_SAMPLES = MODEL_WINDOW_SAMPLES * 4;
+// Eight windows fit below the existing 2.5M-character audio and 4MiB
+// request limits even with all 30 bounded JPEGs. No window size changes.
+export const CHUNK_SAMPLES = MODEL_WINDOW_SAMPLES * 8;
 
 export type ModelInput = { kind: MediaKind; frames: string[]; audio: string | null };
 export type AIFn = (input: ModelInput) => Promise<AIResponse>;
