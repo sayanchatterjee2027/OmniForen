@@ -42,8 +42,8 @@ def detect_sampled_video(paths, output_dir):
     model = load_classifier(VISUAL_MODEL_PATH, SEQUENCE_LENGTH)
     result = prediction_scores(model, features[np.newaxis, ...])
     result = attach_gradcam(result, original[0], batch[0], resnet, model, features, output_dir, boxes[0])
-    # Same eight submitted-frame indices as the browser's pixel diagnostics.
-    indices = [int(i * (SEQUENCE_LENGTH - 1) / 7 + 0.5) for i in range(8)]
+    # Return genuine evidence for every submitted frame, in sequence order.
+    indices = list(range(SEQUENCE_LENGTH))
     evidence = [{"index": index} for index in indices]
     # Independent still-image classifier, NOT a temporal LSTM frame probability.
     try:

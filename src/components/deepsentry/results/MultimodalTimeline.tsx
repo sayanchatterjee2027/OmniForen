@@ -33,11 +33,12 @@ export function MultimodalTimeline({ result, selected, onSelect }: { result: Ana
       <p className="eyebrow">Multimodal evidence</p>
       <h3 className="mt-1 text-xl font-semibold">Synchronized audio–video timeline</h3>
       <p className="mt-2 text-sm text-muted-foreground">Visual markers are independent still-image model scores at sampled timestamps; audio bars are scored AASIST-L windows. The local OR indicator is shown only where both are available. It does not replace the overall temporal video verdict.</p>
-      <p className="mt-2 font-mono text-xs text-muted-foreground">Audio coverage: {scoredSeconds.toFixed(2)}s / {duration.toFixed(2)}s of video · {segments.length} scored windows</p>
-      <div className="mt-5 grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-xs">
+      <p className="mt-2 font-mono text-xs text-muted-foreground">Visual coverage: {frames.length} sampled frames · Audio coverage: {scoredSeconds.toFixed(2)}s / {duration.toFixed(2)}s of video · {segments.length} scored windows</p>
+      <div className="mt-5 overflow-x-auto pb-2">
+      <div className="grid min-w-[640px] grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-xs">
         <span>Visual frames</span>
         <div className="relative h-8 rounded bg-muted">
-          {frames.map((f, i) => <button key={f.index} type="button" title={`${f.t.toFixed(2)}s — ${scoreLabel(f.imageFake)}`} aria-label={`Select visual frame at ${f.t.toFixed(2)} seconds, ${scoreLabel(f.imageFake)}`} aria-pressed={f === frame} onClick={() => onSelect(i)} className={cn("absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full", statusColor(f.imageFake), f === frame && "ring-2 ring-primary ring-offset-2 ring-offset-background")} style={{left: `${percent(f.t)}%`}} />)}
+          {frames.map((f, i) => <button key={f.index} type="button" title={`${f.t.toFixed(2)}s — ${scoreLabel(f.imageFake)}`} aria-label={`Select visual frame at ${f.t.toFixed(2)} seconds, ${scoreLabel(f.imageFake)}`} aria-pressed={f === frame} onClick={() => onSelect(i)} className={cn("absolute top-1/2 h-3 w-3 max-w-[2.4%] -translate-x-1/2 -translate-y-1/2 rounded-full", statusColor(f.imageFake), f === frame && "z-10 ring-2 ring-primary ring-offset-2 ring-offset-background")} style={{left: `${percent(f.t)}%`}} />)}
         </div>
         <span>Audio windows</span>
         <div className="relative h-8 overflow-hidden rounded bg-muted">
@@ -47,13 +48,14 @@ export function MultimodalTimeline({ result, selected, onSelect }: { result: Ana
         <span>Local OR</span>
         <div className="relative h-8 rounded bg-muted">
           {frames.map((f, i) => { const flagged = localIndicator(f.imageFake, coveringSegment(f.t, segments)?.fake ?? null);
-            return <button key={f.index} type="button" title={flagged === null ? "Unavailable" : flagged ? "Flagged" : "Not flagged"} aria-label={`Select local evidence at ${f.t.toFixed(2)} seconds`} onClick={() => onSelect(i)} className={cn("absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm", statusColor(flagged === null ? null : flagged ? 100 : 0), f === frame && "ring-2 ring-primary ring-offset-2 ring-offset-background")} style={{left: `${percent(f.t)}%`}} />;
+            return <button key={f.index} type="button" title={flagged === null ? "Unavailable" : flagged ? "Flagged" : "Not flagged"} aria-label={`Select local evidence at ${f.t.toFixed(2)} seconds`} onClick={() => onSelect(i)} className={cn("absolute top-1/2 h-3 w-3 max-w-[2.4%] -translate-x-1/2 -translate-y-1/2 rounded-sm", statusColor(flagged === null ? null : flagged ? 100 : 0), f === frame && "z-10 ring-2 ring-primary ring-offset-2 ring-offset-background")} style={{left: `${percent(f.t)}%`}} />;
           })}
         </div>
         <span className="text-muted-foreground">Time (s)</span>
         <div className="relative h-5 border-t border-border font-mono text-[10px] text-muted-foreground">
           {ticks.map(t => <span key={t} className={cn("absolute top-1 whitespace-nowrap", t === 0 ? "" : percent(t) > 90 ? "-translate-x-full" : "-translate-x-1/2")} style={{left: `${percent(t)}%`}}>{t}s</span>)}
         </div>
+      </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
         {[[ "bg-real", "Not flagged" ], [ "bg-fake", "Flagged" ], [ "bg-muted-foreground/40", "Unavailable / unscored" ]].map(([color, label]) => <span key={label} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-sm", color)} />{label}</span>)}

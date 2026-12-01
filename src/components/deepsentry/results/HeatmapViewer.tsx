@@ -53,8 +53,16 @@ export function HeatmapViewer({ visual, selected = 0, onSelect }: { visual: Visu
             <span className="font-mono text-primary">{frame?.t.toFixed(2)}s</span>
           </div>
           <Slider aria-label="Evidence frame timestamp" aria-valuetext={`${frame?.t.toFixed(2)} seconds`} min={0} max={frames.length - 1} step={1} value={[frames.indexOf(frame!)]} onValueChange={v => onSelect(v[0] ?? 0)} />
-          <div className="flex flex-wrap justify-between gap-1">
-            {frames.map((f, i) => <button key={f.index} type="button" aria-pressed={f === frame} onClick={() => onSelect(i)} className={cn("rounded px-1 py-1 font-mono text-[10px]", f === frame ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{f.t.toFixed(2)}s</button>)}
+          <div className="flex justify-between font-mono text-[10px] text-muted-foreground">
+            <span>{frames[0]!.t.toFixed(2)}s</span>
+            <span>{frames[frames.length - 1]!.t.toFixed(2)}s</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" disabled={frames.indexOf(frame!) === 0} onClick={() => onSelect(Math.max(0, frames.indexOf(frame!) - 1))} className="rounded border border-border px-3 py-2 disabled:opacity-40">Previous</button>
+            <select aria-label="Select sampled frame" value={frames.indexOf(frame!)} onChange={e => onSelect(Number(e.target.value))} className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-2 font-mono">
+              {frames.map((f, i) => <option key={f.index} value={i}>Frame {i + 1} · {f.t.toFixed(2)}s</option>)}
+            </select>
+            <button type="button" disabled={frames.indexOf(frame!) === frames.length - 1} onClick={() => onSelect(Math.min(frames.length - 1, frames.indexOf(frame!) + 1))} className="rounded border border-border px-3 py-2 disabled:opacity-40">Next</button>
           </div>
           <p className="text-xs text-muted-foreground">Select an analyzed frame. Grad-CAM explains the video model's sequence prediction, not a separate per-frame verdict.</p>
         </div>

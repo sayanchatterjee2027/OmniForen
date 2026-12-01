@@ -25,3 +25,23 @@ describe("synchronized evidence", () => {
     expect(renderToStaticMarkup(<MultimodalTimeline result={result} selected={1} onSelect={() => {}} />)).toContain("Unavailable");
   });
 });
+
+it("renders 30 timestamp-positioned visual and local markers and selects the last evidence frame", () => {
+  const frames = Array.from({ length: 30 }, (_, index) => ({
+    index, t: (index + .5) / 10, imageFake: index % 2 ? 80 : 20,
+    ela: 0, noise: 0, forensic: 0,
+    heatmap: { original: `original-${index}`, heat: `pixel-${index}`, ela: `ela-${index}`, modelHeat: `gradcam-${index}`, width: 640, height: 480, regions: [], frameLabel: null },
+  }));
+  const visual = { heatmap: frames[0]!.heatmap, ela: 0, noise: 0, temporal: null, frameEvidence: frames } as unknown as VisualResult;
+  const result = { file: { duration: 3 }, visual, audio: { segments: [{ start: 0, end: 3, fake: 10 }] } } as unknown as AnalysisResult;
+  const timeline = renderToStaticMarkup(<MultimodalTimeline result={result} selected={29} onSelect={() => {}} />);
+  expect(timeline.match(/aria-label="Select visual frame at /g)).toHaveLength(30);
+  expect(timeline.match(/aria-label="Select local evidence at /g)).toHaveLength(30);
+  expect(timeline).toContain("30 sampled frames");
+  expect(timeline).toContain("2.95s");
+  const viewer = renderToStaticMarkup(<HeatmapViewer visual={visual} selected={29} onSelect={() => {}} />);
+  expect(viewer).toContain("30 / 30");
+  expect(viewer).toContain("original-29");
+  expect(viewer).toContain("gradcam-29");
+  expect(viewer).not.toContain('src="gradcam-0"');
+});

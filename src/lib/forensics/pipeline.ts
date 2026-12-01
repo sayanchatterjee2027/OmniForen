@@ -112,8 +112,7 @@ export async function runAnalysis(
     height = ex.height;
     duration = ex.duration;
     onStage("forensics");
-    const indices = Array.from({ length: 8 }, (_, i) => Math.round(i * (ex.frames.length - 1) / 7));
-    for (const index of indices) {
+    for (let index = 0; index < ex.frames.length; index++) {
       const f = ex.frames[index]!;
       frames.push({ t: f.t, index, forensic: await analyzeCanvas(f.canvas) });
     }
@@ -160,11 +159,14 @@ export async function runAnalysis(
   let visual: VisualResult | null = null;
   if (frames.length) {
     const v = aiRes.visual;
+    // Preserve the original eight-frame cadence for aggregate diagnostics.
+    // All 30 samples remain available for individual evidence inspection.
+    const summaryFrames = kind === "video" ? Array.from({ length: 8 }, (_, i) => frames[Math.round(i * (frames.length - 1) / 7)]!) : frames;
     let temporal: number | null = null;
-    if (kind === "video" && frames.length > 1) {
+    if (kind === "video" && summaryFrames.length > 1) {
       let d = 0;
-      for (let i = 1; i < frames.length; i++) d += heatDifference(frames[i - 1]!.forensic, frames[i]!.forensic);
-      d /= frames.length - 1;
+      for (let i = 1; i < summaryFrames.length; i++) d += heatDifference(summaryFrames[i - 1]!.forensic, summaryFrames[i]!.forensic);
+      d /= summaryFrames.length - 1;
       temporal = Math.round(100 * Math.min(1, Math.max(0, (d - 0.06) / 0.2)));
     }
     const frameScores: FrameScore[] = frames.map(f => {
@@ -177,7 +179,7 @@ export async function runAnalysis(
         fake: aiScore ?? f.forensic.forensic,
       };
     });
-    const meanForensic = frames.reduce((a, f) => a + f.forensic.forensic, 0) / frames.length;
+    const meanForensic = summaryFrames.reduce((a, f) => a + f.forensic.forensic, 0) / summaryFrames.length;
     const forensic = Math.round(temporal === null ? meanForensic : 0.75 * meanForensic + 0.25 * temporal);
     const key = frames.find(f => f.index === (v?.modelAttribution ? 0 : v?.keyFrame)) ?? frames[0]!;
     function makeEvidence(f: typeof key): FrameEvidence {
@@ -202,8 +204,8 @@ export async function runAnalysis(
         forensic: pixel.forensic, imageFake: modelEvidence?.fake ?? null };
     }
     const frameEvidence = frames.map(makeEvidence);
-    const ela = Math.round(frames.reduce((a, f) => a + f.forensic.elaScore, 0) / frames.length);
-    const noise = Math.round(frames.reduce((a, f) => a + f.forensic.noiseScore, 0) / frames.length);
+    const ela = Math.round(summaryFrames.reduce((a, f) => a + f.forensic.elaScore, 0) / summaryFrames.length);
+    const noise = Math.round(summaryFrames.reduce((a, f) => a + f.forensic.noiseScore, 0) / summaryFrames.length);
     const artifacts = v?.artifacts.length
       ? v.artifacts
       : [

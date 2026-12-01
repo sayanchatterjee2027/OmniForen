@@ -119,7 +119,7 @@ def test_sampled_frontend_api(client, media, kind):
         assert visual["key_frame"] == 0
         if kind == "video":
             entries = visual["frame_evidence"]
-            assert [e["index"] for e in entries] == [0, 4, 8, 12, 17, 21, 25, 29]
+            assert [e["index"] for e in entries] == list(range(30))
             for entry in entries:
                 assert 0 <= entry["fake"] <= 1
                 grid = np.asarray(entry["gradcam_map"])
