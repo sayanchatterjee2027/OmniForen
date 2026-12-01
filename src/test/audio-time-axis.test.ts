@@ -8,7 +8,14 @@ describe("audio visualization time axis", () => {
   });
 
   it("uses the analyzed 30-second interval for longer audio", () => {
-    expect(audioTimeTicks(90).map(tick => tick.label)).toEqual(["0s", "6s", "12s", "18s", "24s", "30s"]);
+    expect(audioTimeTicks(90).map(tick => tick.label)).toEqual(["0s", "5s", "10s", "15s", "20s", "25s", "30s"]);
+  });
+
+  it("keeps round ticks at their true positions for fractional durations", () => {
+    const ticks = audioTimeTicks(5.3);
+    expect(ticks.map(tick => tick.label)).toEqual(["0s", "1s", "2s", "3s", "4s", "5s"]);
+    expect(ticks.at(-1)!.position).toBeCloseTo(500 / 5.3);
+    expect(audioTimeTicks(12).map(tick => tick.label)).toEqual(["0s", "2s", "4s", "6s", "8s", "10s", "12s"]);
   });
 
   it("keeps distinct fractional labels on short clips", () => {

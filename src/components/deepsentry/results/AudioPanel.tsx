@@ -13,11 +13,19 @@ const tooltipStyle = {
 export function audioTimeTicks(duration: number): { position: number; label: string }[] {
   if (!Number.isFinite(duration) || duration <= 0) return [];
   const end = Math.min(duration, MAX_ANALYSIS_SECONDS);
-  const decimals = end < 0.1 ? 4 : end < 1 ? 3 : end < 5 ? 2 : 1;
-  return Array.from({ length: 6 }, (_, i) => ({
-    position: (i / 5) * 100,
-    label: `${Number(((end * i) / 5).toFixed(decimals))}s`,
-  }));
+  // Prefer round 1/2/5 intervals rather than dividing the clip into fractions.
+  const target = end >= 1 ? Math.max(1, end / 6) : end / 6;
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const step = [1, 2, 5, 10].map(n => n * magnitude).find(n => n >= target)!;
+  const decimals = Math.max(0, -Math.floor(Math.log10(step)));
+  const count = Math.floor(end / step + 1e-9);
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const time = Number((i * step).toFixed(Math.min(100, decimals)));
+    return {
+      position: Math.min(100, (time / end) * 100),
+      label: `${time}s`,
+    };
+  });
 }
 
 function AudioTimeAxis({ duration, label }: { duration: number; label: string }) {
@@ -28,7 +36,7 @@ function AudioTimeAxis({ duration, label }: { duration: number; label: string })
       {ticks.map((tick, i) => (
         <div key={i} className="absolute top-0" style={{ left: `${tick.position}%` }}>
           <span aria-hidden="true" className="absolute left-0 top-0 h-1.5 border-l border-border" />
-          <span className={cn("absolute top-2 whitespace-nowrap", i === 0 ? "left-0" : i === ticks.length - 1 ? "right-0" : "left-0 -translate-x-1/2")}>
+          <span className={cn("absolute top-2 whitespace-nowrap", i === 0 ? "left-0" : tick.position >= 90 ? "right-0" : "left-0 -translate-x-1/2")}>
             {tick.label}
           </span>
         </div>
