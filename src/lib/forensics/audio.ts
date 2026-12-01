@@ -5,7 +5,6 @@ import { spectroColor } from "./colormap";
 export const ANALYSIS_RATE = 32000;
 export const AI_RATE = 16000;
 export const MAX_ANALYSIS_SECONDS = 30;
-export const MAX_AI_SECONDS = 20;
 
 export async function decodeAudio(file: File): Promise<AudioBuffer | null> {
   const Ctx =

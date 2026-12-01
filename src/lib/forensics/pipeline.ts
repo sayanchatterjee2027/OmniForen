@@ -11,11 +11,9 @@ import type {
 import {
   AI_RATE,
   ANALYSIS_RATE,
-  MAX_AI_SECONDS,
   MAX_ANALYSIS_SECONDS,
   analyzeSignal,
   decodeAudio,
-  encodeWavBase64,
   resample,
 } from "./audio";
 import {
@@ -30,6 +28,7 @@ import {
 } from "./image";
 import { extractFrames } from "./video";
 import { activationRegions, renderModelAttribution } from "./attribution";
+import { analyzeFullAudio, type AIFn } from "./audio-inference";
 
 export type Stage = "reading" | "frames" | "forensics" | "audio" | "ai" | "scoring";
 
@@ -78,8 +77,6 @@ function fmtTime(t: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-type AIFn = (input: { kind: MediaKind; frames: string[]; audio: string | null }) => Promise<AIResponse>;
-
 export async function runAnalysis(
   file: File,
   ai: AIFn,
@@ -125,7 +122,7 @@ export async function runAnalysis(
 
   // Audio track (audio files, and the soundtrack of videos when present)
   let signal: ReturnType<typeof analyzeSignal> | null = null;
-  let wav: string | null = null;
+  let modelSamples: Float32Array | null = null;
   let sampleRate = 0;
   let audioDuration = 0;
   if (kind === "audio" || kind === "video") {
@@ -137,7 +134,8 @@ export async function runAnalysis(
       if (kind === "audio") duration = buffer.duration;
       const analysis = await resample(buffer, ANALYSIS_RATE, MAX_ANALYSIS_SECONDS);
       signal = analyzeSignal(analysis, sampleRate);
-      wav = encodeWavBase64(await resample(buffer, AI_RATE, MAX_AI_SECONDS), AI_RATE);
+      // Resample once to preserve global model-window boundaries and sample continuity.
+      modelSamples = await resample(buffer, AI_RATE, buffer.duration);
     } else if (kind === "audio") {
       throw new Error("This audio file could not be decoded by your browser. Try MP3 or WAV.");
     }
@@ -146,13 +144,13 @@ export async function runAnalysis(
   onStage("ai");
   let aiRes: AIResponse;
   try {
-    aiRes = await ai({ kind, frames: aiFrames, audio: wav });
+    aiRes = await analyzeFullAudio(kind, aiFrames, modelSamples, ai);
   } catch (e) {
     console.error(e);
     throw new Error("The trained detection backend could not complete this scan. No model verdict is available.");
   }
 
-  if (aiRes.notice || (kind !== "audio" && !aiRes.visual) || ((kind === "audio" || wav !== null) && !aiRes.audio)) {
+  if (aiRes.notice || (kind !== "audio" && !aiRes.visual) || ((kind === "audio" || modelSamples !== null) && !aiRes.audio)) {
     throw new Error(aiRes.notice ?? "Required trained-model prediction is unavailable.");
   }
 

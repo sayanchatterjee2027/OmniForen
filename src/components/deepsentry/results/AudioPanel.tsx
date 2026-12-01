@@ -70,6 +70,7 @@ function AudioValueAxis({ label, ticks }: { label: string; ticks: { position: nu
 }
 
 export function AudioPanel({ audio }: { audio: AudioResult }) {
+  const scoredSeconds = (audio.segments ?? []).reduce((sum, segment) => sum + segment.end - segment.start, 0);
   const features = [
     { label: "Monotone pitch", value: audio.features.pitchStability, hint: "Real voices wander in pitch" },
     { label: "Uniform spectrum", value: audio.features.spectralUniformity, hint: "Synthetic voices are overly even" },
@@ -113,6 +114,9 @@ export function AudioPanel({ audio }: { audio: AudioResult }) {
             <p className="text-center font-mono text-[10px] text-muted-foreground">Time (s)</p>
           </div>
         </div>
+        {!!audio.segments?.length && (
+          <p className="mt-2 text-xs text-muted-foreground">AASIST-L: {audio.segments.length} windows · {scoredSeconds.toFixed(2)}s / {audio.duration.toFixed(2)}s scored. A final tail under about one second is excluded by the original model preprocessing.</p>
+        )}
         {audio.duration > MAX_ANALYSIS_SECONDS && (
           <p className="mt-1 text-[11px] text-muted-foreground">Waveform and spectrogram show the first {MAX_ANALYSIS_SECONDS} seconds.</p>
         )}

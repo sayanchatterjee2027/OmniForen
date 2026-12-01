@@ -25,6 +25,7 @@ export function MultimodalTimeline({ result, selected, onSelect }: { result: Ana
   const percent = (t: number) => Math.max(0, Math.min(100, t / duration * 100));
   const audio = coveringSegment(frame.t, segments);
   const combined = localIndicator(frame.imageFake, audio?.fake ?? null);
+  const scoredSeconds = segments.reduce((sum, s) => sum + Math.max(0, Math.min(duration, s.end) - Math.min(duration, s.start)), 0);
   const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].find(n => n >= duration / 6) ?? Math.ceil(duration / 21600) * 3600;
   const ticks = Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step);
   return (
@@ -32,6 +33,7 @@ export function MultimodalTimeline({ result, selected, onSelect }: { result: Ana
       <p className="eyebrow">Multimodal evidence</p>
       <h3 className="mt-1 text-xl font-semibold">Synchronized audio–video timeline</h3>
       <p className="mt-2 text-sm text-muted-foreground">Visual markers are independent still-image model scores at sampled timestamps; audio bars are scored AASIST-L windows. The local OR indicator is shown only where both are available. It does not replace the overall temporal video verdict.</p>
+      <p className="mt-2 font-mono text-xs text-muted-foreground">Audio coverage: {scoredSeconds.toFixed(2)}s / {duration.toFixed(2)}s of video · {segments.length} scored windows</p>
       <div className="mt-5 grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-xs">
         <span>Visual frames</span>
         <div className="relative h-8 rounded bg-muted">
@@ -61,7 +63,7 @@ export function MultimodalTimeline({ result, selected, onSelect }: { result: Ana
         <div><p className="text-xs text-muted-foreground">Audio window</p><strong>{scoreLabel(audio?.fake ?? null)}</strong></div>
         <div><p className="text-xs text-muted-foreground">Local OR indicator</p><strong>{combined === null ? "Unavailable" : combined ? "Flagged" : "Not flagged"}</strong></div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Only sampled frames and actual audio windows are scored. Unscored gaps and audio beyond the submitted clip are not marked authentic. Select a marker to inspect the matching visual explanation.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Only sampled frames and actual audio windows are scored. Any unscored tail or missing audio is not marked authentic. Select a marker to inspect the matching visual explanation.</p>
     </section>
   );
 }
