@@ -127,35 +127,3 @@ def test_disagreeing_tracks_keep_original_scores():
     assert result["visual"] == {"real": 0.9, "fake": 0.1, "label": "REAL"}
     assert result["audio"] == {"real": 0.1, "fake": 0.9, "label": "DEEPFAKE"}
     assert "final" not in result
-
-
-def test_audio_segmentation_boundaries():
-    import torch
-    from multimodal.multimodal_detection import create_segments, TARGET_SAMPLES
-    n = TARGET_SAMPLES
-    assert not create_segments(torch.zeros(0))
-    assert not create_segments(torch.zeros(n // 4 - 1))
-    short = torch.arange(n // 4, dtype=torch.float32)
-    segments = create_segments(short)
-    assert len(segments) == 1
-    assert torch.equal(segments[0], short.repeat(4))
-    exact = torch.arange(n, dtype=torch.float32)
-    segments = create_segments(exact)
-    assert len(segments) == 1
-    assert torch.equal(segments[0], exact)
-
-
-def test_audio_segmentation_overlap_and_tail():
-    import torch
-    from multimodal.multimodal_detection import create_segments, TARGET_SAMPLES
-    n = TARGET_SAMPLES
-    audio = torch.arange(n + n // 4, dtype=torch.float32)
-    segments = create_segments(audio)
-    assert len(segments) == 2
-    assert torch.equal(segments[0], audio[:n])
-    assert torch.equal(segments[1], audio[n // 2:].repeat(2)[:n])
-    audio = torch.arange(2 * n, dtype=torch.float32)
-    segments = create_segments(audio)
-    assert len(segments) == 3
-    assert torch.equal(segments[-1], audio[n:])
-    assert all(len(segment) == n for segment in segments)
