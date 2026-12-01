@@ -47,7 +47,7 @@ async def guard_requests(request: Request, call_next):
             size = int(raw)
         except ValueError:
             return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
-        limit = 4 * 1024 * 1024 if request.url.path in ("/analyze/sampled", "/analyze/decode-video") else MAX_BYTES + 1024 * 1024
+        limit = 4 * 1024 * 1024 if request.url.path in ("/analyze/sampled", "/analyze/decode-video", "/analyze/original-video") else MAX_BYTES + 1024 * 1024
         if size < 0 or size > limit:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
@@ -135,6 +135,7 @@ async def analyze_sampled(request: Request):
 
 
 @app.post("/analyze/decode-video")
+@app.post("/analyze/original-video")
 async def decode_video_compatibility(request: Request):
     """Private, authenticated compatibility route; temporary original bytes only."""
     import binascii
@@ -157,6 +158,8 @@ async def decode_video_compatibility(request: Request):
             path = Path(directory) / "original.video"
             path.write_bytes(data)
             try:
+                if request.url.path == "/analyze/original-video":
+                    return await run_in_threadpool(infer, "original-video", path, Path(directory) / "output")
                 return await run_in_threadpool(decode_video, path)
             except subprocess.TimeoutExpired:
                 raise HTTPException(504, "Compatibility decoding timed out")

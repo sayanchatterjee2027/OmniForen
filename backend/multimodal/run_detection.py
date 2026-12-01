@@ -11,6 +11,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 
 def analyze(kind, path, output_dir):
+    if kind == "original-video":
+        from multimodal.original_video import analyze_original_video
+        return analyze_original_video(path, output_dir)
     if kind == "sampled":
         from multimodal.sampled_detection import analyze_sampled
         return analyze_sampled(path, output_dir)
@@ -39,7 +42,7 @@ def analyze(kind, path, output_dir):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("kind", choices=["image", "video", "audio", "sampled"])
+    parser.add_argument("kind", choices=["image", "video", "audio", "sampled", "original-video"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()

@@ -35,6 +35,12 @@ def detect_sampled_video(paths, output_dir):
         boxes.append({"x": x / frame.shape[1], "y": y / frame.shape[0],
                       "w": crop.shape[1] / frame.shape[1], "h": crop.shape[0] / frame.shape[0]})
         faces.append(cv2.resize(crop, (224, 224)))
+    return score_face_sequence(faces, boxes, resnet, preprocess_input, output_dir)
+
+
+def score_face_sequence(faces, boxes, resnet, preprocess_input, output_dir):
+    if len(faces) != SEQUENCE_LENGTH or len(boxes) != SEQUENCE_LENGTH:
+        raise ValueError("Exactly 30 face crops and coordinates are required")
     original = np.array(faces, dtype=np.float32)
     batch = preprocess_input(original.copy())
     activations = None

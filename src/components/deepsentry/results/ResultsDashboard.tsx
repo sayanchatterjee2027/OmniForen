@@ -58,7 +58,7 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
 
       {result.compatibilityDecoded && <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-        <span>Compatibility decoding: frames were decoded from the original video on the server and downscaled for transfer. Pixel diagnostics may differ from native browser decoding. The original file fingerprint is preserved.</span>
+        <span>Experimental original-resolution server inference: face detection, frame selection and model scoring use the original video. Only report frames are downscaled. Pixel diagnostics are supporting indicators; the original file fingerprint is preserved.</span>
       </div>}
       <VerdictBanner result={result} />
       <ScoreCards result={result} />

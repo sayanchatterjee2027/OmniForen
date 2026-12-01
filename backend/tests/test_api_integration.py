@@ -185,3 +185,25 @@ def test_shared_sequence_gradcam_matches_original():
     for index in (0, 14, 29):
         old = generate_gradcam(batch[index], resnet, model, reference, frame_index=index)
         np.testing.assert_allclose(maps[index], old, atol=0.005, rtol=0.01)
+
+@pytest.mark.parametrize("fixture", ["video", "combined"])
+def test_original_compatibility_matches_offline(client, media, fixture):
+    path = media[fixture]
+    offline = client.post("/analyze/video", files={"file": (path.name, path.read_bytes())})
+    assert offline.status_code == 200, offline.text
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    response = client.post("/analyze/original-video", json={"video": encoded})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["visual"]["fake"] == pytest.approx(offline.json()["visual"]["fake"], abs=1e-5)
+    assert result["visual"]["label"] == offline.json()["visual"]["label"]
+    assert len(result["frames"]) == 30
+    assert [e["index"] for e in result["visual"]["frame_evidence"]] == list(range(30))
+    assert all("gradcam_map" in e and "fake" in e for e in result["visual"]["frame_evidence"])
+    assert len({f["sourceIndex"] for f in result["frames"]}) == 30
+    if fixture == "combined":
+        assert result["audio"]["fake"] == pytest.approx(offline.json()["audio"]["fake"], abs=1e-5)
+        assert result["audio"]["segments"] == offline.json()["audio"]["segments"]
+        assert result["audioPreview"]
+    else:
+        assert result["audio"] is None and result["audioPreview"] is None

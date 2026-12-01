@@ -1,4 +1,5 @@
 import { toCanvas } from "./image";
+import type { AIResponse } from "../analysis-types";
 
 export interface ExtractedFrames {
   frames: { t: number; canvas: HTMLCanvasElement }[];
@@ -8,6 +9,8 @@ export interface ExtractedFrames {
   compatibility?: boolean;
   audioFile?: File | null;
   audioSampleRate?: number | null;
+  audioDuration?: number | null;
+  originalPrediction?: AIResponse;
 }
 
 export interface CompatibilityVideo {
@@ -15,8 +18,10 @@ export interface CompatibilityVideo {
   duration: number;
   width: number;
   height: number;
-  audio: string | null;
+  audioPreview: string | null;
   audioSampleRate: number | null;
+  audioDuration: number | null;
+  prediction: AIResponse;
 }
 
 export type CompatibilityDecoder = (data: { video: string }) => Promise<CompatibilityVideo>;
@@ -108,8 +113,8 @@ export async function extractFrames(file: File, count = 8, maxDim = 768, fallbac
     if (result.frames.length !== count) throw new Error("Incomplete compatibility frame set.");
     const frames: ExtractedFrames["frames"] = [];
     for (const frame of result.frames) frames.push({ t: frame.t, canvas: await frameCanvas(frame.image, maxDim) });
-    const audioFile = result.audio === null ? null : new File([Uint8Array.from(atob(result.audio), c => c.charCodeAt(0))], "decoded.wav", { type: "audio/wav" });
+    const audioFile = result.audioPreview === null ? null : new File([Uint8Array.from(atob(result.audioPreview), c => c.charCodeAt(0))], "decoded.wav", { type: "audio/wav" });
     return { frames, duration: result.duration, width: result.width, height: result.height,
-      compatibility: true, audioFile, audioSampleRate: result.audioSampleRate };
+      compatibility: true, audioFile, audioSampleRate: result.audioSampleRate, audioDuration: result.audioDuration, originalPrediction: result.prediction };
   }
 }

@@ -122,7 +122,7 @@ function parseFrameEvidence(raw: unknown, count: number): FrameModelEvidence[] {
   return entries.sort((a, b) => a.index - b.index);
 }
 
-function parseAudioSegments(raw: unknown): AudioSegmentScore[] {
+function parseAudioSegments(raw: unknown, maxSeconds = 34.01): AudioSegmentScore[] {
   if (!Array.isArray(raw)) return [];
   const entries: AudioSegmentScore[] = [];
   for (const value of raw.slice(0, 128)) {
@@ -131,7 +131,7 @@ function parseAudioSegments(raw: unknown): AudioSegmentScore[] {
     const { start, end } = o;
     const fake = strictFraction(o.fake);
     if (typeof start !== "number" || typeof end !== "number" || !Number.isFinite(start) ||
-      !Number.isFinite(end) || start < 0 || end <= start || end > 34.01 || fake === null) continue;
+      !Number.isFinite(end) || start < 0 || end <= start || end > maxSeconds || fake === null) continue;
     entries.push({ start, end, fake });
   }
   return entries.sort((a, b) => a.start - b.start).filter((entry, i, all) => i === 0 || entry.start >= all[i - 1]!.end);
@@ -164,12 +164,12 @@ function parseVisual(root: Record<string, unknown>, frameCount: number): VisualA
   };
 }
 
-function parseAudio(root: Record<string, unknown>): AudioAIResult | null {
+function parseAudio(root: Record<string, unknown>, maxSeconds?: number): AudioAIResult | null {
   if ("audio" in root && !asRecord(root["audio"])) throw new Error("Missing audio model result");
   const o = asRecord(pick(root, "audio", "voice", "speech")) ?? root;
   return {
     fakeProbability: fakeProbability(o),
-    segments: parseAudioSegments(o.segments),
+    segments: parseAudioSegments(o.segments, maxSeconds),
     artifacts: parseArtifacts(o["artifacts"]),
     summary: String(pick(o, "summary", "explanation", "reason") ?? "").slice(0, 600),
     transcriptSnippet: String(pick(o, "transcript", "transcriptSnippet") ?? "").slice(0, 300),
@@ -203,4 +203,18 @@ export async function analyzeWithCustomBackend(
   });
   if (!res.ok) throw new Error(`Custom backend replied ${res.status}`);
   return parseCustomBackendReply(await res.json(), input);
+}
+
+
+/** Only original-video inference may return global intervals up to 60s. */
+export function parseOriginalVideoReply(body: unknown): AIResponse {
+  const root = asRecord(body);
+  if (!root) throw new Error("Invalid original-video result");
+  const visual = parseVisual(root, 30);
+  const audio = root.audio === null ? null : parseAudio(root, 60.01);
+  if (!visual || visual.frameEvidence?.length !== 30 || visual.frameEvidence.some(e => e.fake === null || !e.attribution)) {
+    throw new Error("Incomplete original-resolution visual evidence");
+  }
+  if (audio && !audio.segments?.length) throw new Error("Incomplete original-resolution audio evidence");
+  return { visual, audio, notice: null };
 }

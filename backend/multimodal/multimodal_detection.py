@@ -105,7 +105,7 @@ def detect_image(image_path, output_dir=None):
     return attach_gradcam(result, face, batch[0], resnet, model, features, output_dir, box)
 
 
-def detect_visual(video_path, output_dir=None):
+def detect_visual(video_path, output_dir=None, evidence_callback=None):
 
     # --------------------------------------------------------
     # LOAD TEMPORAL LSTM MODEL
@@ -163,6 +163,8 @@ def detect_visual(video_path, output_dir=None):
     face_images = []
 
     used_frame_indices = []
+    evidence_boxes = []
+    fps = float(cap.get(cv2.CAP_PROP_FPS)) if evidence_callback else 0
 
     # Search range around each selected frame.
     # This allows MTCNN to recover if one frame has
@@ -297,6 +299,15 @@ def detect_visual(video_path, output_dir=None):
 
             face_images.append(face)
             used_frame_indices.append(frame_index)
+            if evidence_callback is not None:
+                box = {"x": x / frame.shape[1], "y": y / frame.shape[0],
+                       "w": (x2 - x) / frame.shape[1], "h": (y2 - y) / frame.shape[0]}
+                evidence_boxes.append(box)
+                try:
+                    evidence_callback(int(frame_index), frame, float(cap.get(cv2.CAP_PROP_POS_MSEC)) / 1000, fps)
+                except Exception:
+                    cap.release()
+                    raise
 
             face_found = True
 
@@ -343,6 +354,10 @@ def detect_visual(video_path, output_dir=None):
     # --------------------------------------------------------
     # CONVERT TO NUMPY ARRAY
     # --------------------------------------------------------
+
+    if evidence_callback is not None:
+        from multimodal.sampled_detection import score_face_sequence
+        return score_face_sequence(face_images, evidence_boxes, resnet, preprocess_input, output_dir)
 
     faces_array = np.array(
         face_images,

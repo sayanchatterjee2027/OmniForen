@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { AIResponse } from "./analysis-types";
-import { analyzeWithCustomBackend } from "./custom-backend.server";
+import { analyzeWithCustomBackend, parseOriginalVideoReply } from "./custom-backend.server";
 
 const inputSchema = z.object({
   kind: z.enum(["image", "video", "audio"]),
@@ -35,7 +35,8 @@ const compatibilityReply = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   frames: z.array(z.object({ t: z.number().nonnegative(), image: z.string().startsWith("data:image/png;base64,") })).length(30),
-  audio: z.string().nullable(),
+  audioPreview: z.string().nullable(),
+  audioDuration: z.number().positive().max(60).nullable(),
   audioSampleRate: z.number().positive().nullable(),
 });
 
@@ -44,11 +45,15 @@ export const decodeVideoOnServer = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const base = process.env["DEEPSENTRY_INTERNAL_URL"] || process.env["CUSTOM_BACKEND_URL"];
     if (!base) throw new Error("Compatibility decoder is not configured.");
-    const res = await fetch(new URL("/analyze/decode-video", base), {
+    const res = await fetch(new URL("/analyze/original-video", base), {
       method: "POST", headers: { "content-type": "application/json",
         ...(process.env["CUSTOM_BACKEND_API_KEY"] ? { authorization: `Bearer ${process.env["CUSTOM_BACKEND_API_KEY"]}` } : {}) },
-      body: JSON.stringify(data), signal: AbortSignal.timeout(90000), redirect: "manual",
+      body: JSON.stringify(data), signal: AbortSignal.timeout(300000), redirect: "manual",
     });
     if (!res.ok) throw new Error("Compatibility decoding failed. Try H.264 MP4; fallback supports files up to 2 MiB and 60 seconds within the evidence transfer limit.");
-    return compatibilityReply.parse(await res.json());
+    const raw: unknown = await res.json();
+    const evidence = compatibilityReply.parse(raw);
+    const prediction = parseOriginalVideoReply(raw);
+    if (Boolean(prediction.audio) !== Boolean(evidence.audioPreview) || Boolean(prediction.audio) !== Boolean(evidence.audioDuration)) throw new Error("Incomplete original audio evidence");
+    return { ...evidence, prediction };
   });

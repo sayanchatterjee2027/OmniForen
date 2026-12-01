@@ -99,6 +99,8 @@ export async function runAnalysis(
   let compatibility = false;
   let decodedAudio: File | null = null;
   let decodedAudioRate: number | null = null;
+  let originalAudioDuration: number | null = null;
+  let originalPrediction: AIResponse | undefined;
 
   if (kind === "image") {
     const img = await loadImage(file);
@@ -115,6 +117,8 @@ export async function runAnalysis(
     compatibility = ex.compatibility === true;
     decodedAudio = ex.audioFile ?? null;
     decodedAudioRate = ex.audioSampleRate ?? null;
+    originalAudioDuration = ex.audioDuration ?? null;
+    originalPrediction = ex.originalPrediction;
     width = ex.width;
     height = ex.height;
     duration = ex.duration;
@@ -123,7 +127,7 @@ export async function runAnalysis(
       const f = ex.frames[index]!;
       frames.push({ t: f.t, index, forensic: await analyzeCanvas(f.canvas) });
     }
-    aiFrames = ex.frames.map((f) => modelFrame(f.canvas));
+    if (!originalPrediction) aiFrames = ex.frames.map((f) => modelFrame(f.canvas));
   }
 
   // Audio track (audio files, and the soundtrack of videos when present)
@@ -137,12 +141,12 @@ export async function runAnalysis(
     if (compatibility && decodedAudio && !buffer) throw new Error("The compatibility audio track could not be decoded; no complete verdict is available.");
     if (buffer && buffer.duration > 0.3) {
       sampleRate = decodedAudioRate ?? buffer.sampleRate;
-      audioDuration = buffer.duration;
+      audioDuration = originalAudioDuration ?? buffer.duration;
       if (kind === "audio") duration = buffer.duration;
       const analysis = await resample(buffer, ANALYSIS_RATE, MAX_ANALYSIS_SECONDS);
       signal = analyzeSignal(analysis, sampleRate);
       // Resample once to preserve global model-window boundaries and sample continuity.
-      modelSamples = await resample(buffer, AI_RATE, buffer.duration);
+      if (!originalPrediction) modelSamples = await resample(buffer, AI_RATE, buffer.duration);
     } else if (kind === "audio") {
       throw new Error("This audio file could not be decoded by your browser. Try MP3 or WAV.");
     }
@@ -151,12 +155,13 @@ export async function runAnalysis(
   onStage("ai");
   let aiRes: AIResponse;
   try {
-    aiRes = await analyzeFullAudio(kind, aiFrames, modelSamples, ai);
+    aiRes = originalPrediction ?? await analyzeFullAudio(kind, aiFrames, modelSamples, ai);
   } catch (e) {
     console.error(e);
     throw new Error("The trained detection backend could not complete this scan. No model verdict is available.");
   }
 
+  if (originalPrediction?.audio && !signal) throw new Error("Original video audio evidence could not be displayed; no complete result.");
   if (aiRes.notice || (kind !== "audio" && !aiRes.visual) || ((kind === "audio" || modelSamples !== null) && !aiRes.audio)) {
     throw new Error(aiRes.notice ?? "Required trained-model prediction is unavailable.");
   }
@@ -280,7 +285,7 @@ export async function runAnalysis(
     audio,
     processingMs: Math.round(performance.now() - started),
     framesAnalyzed: frames.length,
-    modelFramesAnalyzed: aiFrames.length,
+    modelFramesAnalyzed: originalPrediction ? frames.length : aiFrames.length,
     aiNotice: aiRes.notice,
     ...(compatibility ? { compatibilityDecoded: true } : {}),
   };
