@@ -60,13 +60,30 @@ def decode_video(path):
     import cv2
     import numpy as np
     decoded = []
+    # A requested time near EOF can be later than the last frame's PTS.
+    # Retry slightly earlier, retaining the actual requested seek timestamp.
+    from fractions import Fraction
+    try:
+        fps = float(Fraction(video.get("avg_frame_rate", "0/1")))
+    except (ValueError, ZeroDivisionError):
+        fps = 0.0
+    frame_period = 1 / fps if math.isfinite(fps) and fps > 0 else 0.1
+
+    def image_at(t):
+        return run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2",
+                    *INPUT_OPTIONS, "-ss", str(t), "-i", path,
+                    "-map", f"0:{video['index']}", "-frames:v", "1",
+                    "-vf", "scale=w='min(384,iw)':h='min(384,ih)':force_original_aspect_ratio=decrease",
+                    "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"])
+
     for index in range(30):
         t = max(0, min(duration - 0.05, duration * (index + 0.5) / 30))
-        image = run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2",
-                     *INPUT_OPTIONS, "-ss", str(t), "-i", path,
-                     "-map", f"0:{video['index']}", "-frames:v", "1",
-                     "-vf", "scale=w='min(384,iw)':h='min(384,ih)':force_original_aspect_ratio=decrease",
-                     "-threads", "1", "-c:v", "png", "-f", "image2pipe", "pipe:1"])
+        image = image_at(t)
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            t = max(0, t - frame_period)
+            if decoded and t <= decoded[-1][0]:
+                t = (decoded[-1][0] + max(0, min(duration - 0.05, duration * (index + 0.5) / 30))) / 2
+            image = image_at(t)
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError("A sampled frame could not be decoded")
         decoded.append((t, image))
