@@ -8,7 +8,7 @@ export function Logo() {
       <span className="grid size-8 place-items-center rounded-md border border-primary/40 bg-primary/10 text-primary">
         <ShieldCheck className="size-4.5" />
       </span>
-      <span className="font-display text-lg font-bold tracking-tight">
+      <span className="font-display text-lg font-bold tracking-tight text-foreground">
         Omni<span className="text-primary">Foren</span>
       </span>
     </div>
