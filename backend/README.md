@@ -1,4 +1,4 @@
-# DeepSentry backend
+# OmniForen backend
 
 Original trained checkpoints are preserved. Python 3.11 is recommended. Install FFmpeg and FFprobe on PATH and install requirements in a fresh environment. Keras downloads ImageNet ResNet-50 weights on first visual use; MTCNN requires TensorFlow. The legacy LSTM loader removes only the obsolete time_major=False setting in temporary copies and uses compile=False. The original visual training preprocessing (OpenCV BGR face crops, 224x224, Keras preprocess_input) is retained.
 

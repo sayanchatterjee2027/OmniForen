@@ -77,7 +77,7 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
       {result.audio && <AudioPanel audio={result.audio} />}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        DeepSentry reports the trained visual and audio model probabilities independently. On-device compression, noise and voice checks are supporting indicators only. Scores are
+        OmniForen reports the trained visual and audio model probabilities independently. On-device compression, noise and voice checks are supporting indicators only. Scores are
         probabilistic indicators, not legal proof — keep the original file and this report as evidence.
       </p>
     </div>

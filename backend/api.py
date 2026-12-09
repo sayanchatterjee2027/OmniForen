@@ -23,7 +23,7 @@ TYPES = {
     "video": {".mp4", ".avi", ".mov", ".mkv", ".webm"},
     "audio": {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"},
 }
-app = FastAPI(title="DeepSentry detection API")
+app = FastAPI(title="OmniForen detection API")
 
 # Local development may omit the token; production container requires it.
 @app.middleware("http")

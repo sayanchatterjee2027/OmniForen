@@ -19,13 +19,13 @@ import { type Stage, detectKind, runAnalysis } from "@/lib/forensics/pipeline";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DeepSentry — Deepfake Detector for Video, Audio & Images" },
+      { title: "OmniForen — Deepfake Detector for Video, Audio & Images" },
       {
         name: "description",
         content:
           "Upload a video, voice clip or photo and get real vs fake scores, a manipulation heatmap, printable evidence report and one-click help reporting to cybercrime.gov.in.",
       },
-      { property: "og:title", content: "DeepSentry — Deepfake Detector" },
+      { property: "og:title", content: "OmniForen — Deepfake Detector" },
       {
         property: "og:description",
         content: "Independent real vs fake scores for video and audio, with heatmaps, metrics and a printable evidence report.",
@@ -162,7 +162,7 @@ function Index() {
                   </span>
                 </h1>
                 <p className="mt-6 max-w-lg text-lg text-muted-foreground">
-                  Upload a video, voice note or photo. DeepSentry scores how real or fake it is, shows exactly
+                  Upload a video, voice note or photo. OmniForen scores how real or fake it is, shows exactly
                   where it was manipulated, and helps you report it to the cybercrime cell.
                 </p>
                 <div className="mt-8 grid max-w-md grid-cols-3 gap-3">

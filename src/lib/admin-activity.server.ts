@@ -56,8 +56,8 @@ export async function recordActivity(data: z.infer<typeof activitySchema>, reque
       method: "POST", headers: serviceHeaders(c.service),
       body: JSON.stringify({ p_events: events }), signal: AbortSignal.timeout(1500), redirect: "error",
     });
-    if (!response.ok) console.warn("DeepSentry activity write failed", response.status);
-  } catch { console.warn("DeepSentry activity storage unavailable"); }
+    if (!response.ok) console.warn("OmniForen activity write failed", response.status);
+  } catch { console.warn("OmniForen activity storage unavailable"); }
 }
 export async function adminLogin(email: string, password: string) {
   const c = config();

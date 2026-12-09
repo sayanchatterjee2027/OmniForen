@@ -1,8 +1,8 @@
-# DeepSentry admin setup
+# OmniForen admin setup
 
 The public design and models are unchanged. The separate /admin page is deny-by-default until configured. Analytics are disabled until DEEPSENTRY_ANALYTICS_ENABLED=true.
 
-1. Create or connect a Supabase project, preferably a separate project for DeepSentry. Apply supabase/deepsentry-admin.sql in its SQL editor. RLS denies direct anonymous and authenticated reads/writes; only server-side service role can insert and read.
+1. Create or connect a Supabase project, preferably a separate project for OmniForen. Apply supabase/deepsentry-admin.sql in its SQL editor. RLS denies direct anonymous and authenticated reads/writes; only server-side service role can insert and read.
 2. In Supabase Authentication create the owner's email/password user. Disable public signups. Use a strong unique password, review provider authentication rate limits and set the access token expiry to a short period. Do not put credentials in the repository or chat.
 3. Set the production server-only environment variables SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, DEEPSENTRY_ADMIN_USER_ID (UUID of the authorized auth user) in Vercel. Use sensitive types where available. Never use VITE_ prefixes. Do not enable analytics yet.
 4. Redeploy. Verify unauthenticated GET /api/admin-stats returns 401; verify non-admin login is rejected; verify owner login works and no private data appears without a valid token. Session token is held in memory only and checked against Supabase on each data request; refresh requires sign-in.

@@ -4,7 +4,7 @@ import { CYBERCRIME_PORTAL } from "@/lib/portal";
 
 const STEPS = [
   { icon: FileSearch, title: "Scan the file", body: "Upload the suspicious video, audio or photo above to get scores and a printable evidence report." },
-  { icon: ShieldAlert, title: "Save your evidence", body: "Keep the original file, the link where you found it, screenshots and the DeepSentry report." },
+  { icon: ShieldAlert, title: "Save your evidence", body: "Keep the original file, the link where you found it, screenshots and the OmniForen report." },
   { icon: Siren, title: "File a complaint", body: "Choose “Report Cyber Crime” on the portal, sign in with your mobile number and attach your evidence." },
 ];
 
@@ -17,7 +17,7 @@ export function ReportSection() {
           Report it to the {CYBERCRIME_PORTAL.name}.
         </h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Run by the {CYBERCRIME_PORTAL.agency}. DeepSentry doesn't file anything for you — use the portal or call the
+          Run by the {CYBERCRIME_PORTAL.agency}. OmniForen doesn't file anything for you — use the portal or call the
           helpline yourself.
         </p>
         <ol className="mt-10 grid gap-4 md:grid-cols-3">

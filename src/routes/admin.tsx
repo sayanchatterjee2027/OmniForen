@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/deepsentry/ThemeToggle";
 type ActivityRow = { created_at: string; event: string; media: string | null; verdict: string | null; manipulation: string | null; agreement: string | null; processing_ms: number | null; country: string | null; device: string | null };
 type Stats = { views:number; sessions:number; scans:number; fake:number; real:number; failed:number; inconclusive:number; averageMs:number; prints:number; reports:number; daily:{day:string;views:number;scans:number}[]; breakdowns:Record<string,Record<string,number>>; recent:ActivityRow[]; trackingEnabled:boolean };
 export const Route = createFileRoute("/admin")({
-  head: () => ({meta:[{title:"DeepSentry Admin"},{name:"robots",content:"noindex,nofollow"}]}),
+  head: () => ({meta:[{title:"OmniForen Admin"},{name:"robots",content:"noindex,nofollow"}]}),
   component: Admin,
 });
 const action = "inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-secondary disabled:opacity-50";
@@ -50,12 +50,12 @@ function Admin() {
     const escape = (value:unknown) => '"' + String(value??"").replace(/"/g,'""') + '"';
     const csv = [fields.join(","),...data.recent.map(row=>fields.map(key=>escape(row[key])).join(","))].join("\r\n");
     const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const link = document.createElement("a");link.href=url;link.download="deepsentry-recent-activity.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const link = document.createElement("a");link.href=url;link.download="omniforen-recent-activity.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   const cards = data ? [["Page views",data.views],["Tab sessions",data.sessions],["Scan attempts",data.scans],["Suspected fakes",data.fake],["Real predictions",data.real],["Failed scans",data.failed],["Inconclusive",data.inconclusive],["Mean successful scan",data.scans-data.failed-data.inconclusive>0?(data.averageMs/1000).toFixed(1)+" s":"—"],["Print requests",data.prints],["Cybercrime link clicks",data.reports]] : [];
   return <div className="min-h-screen bg-background">
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-      <div className="flex items-center gap-3"><ShieldCheck className="size-6 text-primary"/><div><h1 className="text-xl font-semibold">DeepSentry Admin</h1><p className="text-xs text-muted-foreground">Private activity overview</p></div></div>
+      <div className="flex items-center gap-3"><ShieldCheck className="size-6 text-primary"/><div><h1 className="text-xl font-semibold">OmniForen Admin</h1><p className="text-xs text-muted-foreground">Private activity overview</p></div></div>
       <div className="flex items-center gap-2"><ThemeToggle/><a href="/" className={action}>Public site</a>{token&&<button className={action} onClick={()=>{setToken("");setData(null);setError("");setPassword("");}} disabled={busy}><LogOut className="size-4"/>Sign out</button>}</div>
     </div></header>
     {!token?<main className="mx-auto max-w-md px-4 py-16"><form onSubmit={login} className="panel space-y-5 p-6">
