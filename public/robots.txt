@@ -1,3 +1,4 @@
+# OmniForen crawler policy
 User-agent: Googlebot
 Allow: /
 
