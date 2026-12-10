@@ -5,4 +5,4 @@
 - [x] Performance metrics + graphs
 - [x] Print report
 - [x] Report to India cybercrime portal (cybercrime.gov.in, 1930)
-- [x] Name the site DeepSentry
+- [x] Name the site OmniForen
