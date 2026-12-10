@@ -1,3 +1,4 @@
+# OmniForen formatting exclusions
 node_modules
 dist
 .output
