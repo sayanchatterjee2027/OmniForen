@@ -69,7 +69,7 @@ export function ResultsDashboard({ result, onReset }: { result: AnalysisResult; 
       {result.audio && <AudioPanel audio={result.audio} />}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        DeepSentry combines an AI reviewer with on-device compression, noise and voice checks. Scores are
+        OmniForen combines an AI reviewer with on-device compression, noise and voice checks. Scores are
         probabilistic indicators, not legal proof — keep the original file and this report as evidence.
       </p>
     </div>

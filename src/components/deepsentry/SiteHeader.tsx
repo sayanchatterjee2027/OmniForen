@@ -8,8 +8,8 @@ export function Logo() {
       <span className="grid size-8 place-items-center rounded-md border border-primary/40 bg-primary/10 text-primary">
         <ShieldCheck className="size-4.5" />
       </span>
-      <span className="font-display text-lg font-bold tracking-tight">
-        Deep<span className="text-primary">Sentry</span>
+      <span className="font-display text-lg font-bold tracking-tight text-foreground">
+        Omni<span className="text-primary">Foren</span>
       </span>
     </div>
   );
@@ -19,7 +19,7 @@ export function SiteHeader() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <a href="#top" aria-label="DeepSentry home">
+        <a href="#top" aria-label="OmniForen home">
           <Logo />
         </a>
         <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">

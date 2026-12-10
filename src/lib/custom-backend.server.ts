@@ -113,7 +113,7 @@ function parseAudio(root: Record<string, unknown>): AudioAIResult | null {
   };
 }
 
-/** Normalise the team's backend reply into DeepSentry's AIResponse shape. */
+/** Normalise the team's backend reply into OmniForen's AIResponse shape. */
 export function parseCustomBackendReply(body: unknown, input: CustomBackendInput): AIResponse {
   const root = asRecord(body);
   if (!root) throw new Error("Custom backend reply was not a JSON object");

@@ -5,7 +5,7 @@ import { VERDICT_LABEL, realScore } from "./scoring";
 /** Plain-text incident summary a person can paste into a cybercrime complaint. */
 export function buildIncidentSummary(r: AnalysisResult): string {
   const lines = [
-    `Suspected deepfake — DeepSentry case ${r.caseId}`,
+    `Suspected deepfake — OmniForen case ${r.caseId}`,
     `Analysed on: ${fmtDate(r.createdAt)}`,
     `File: ${r.file.name} (${r.file.type}, ${fmtBytes(r.file.size)})`,
     `SHA-256 fingerprint: ${r.file.sha256}`,

@@ -42,7 +42,7 @@ export function CybercrimeDialog({ result }: { result: AnalysisResult }) {
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Report this deepfake</DialogTitle>
           <DialogDescription>
-            File a complaint on India's {CYBERCRIME_PORTAL.name} ({CYBERCRIME_PORTAL.agency}). DeepSentry
+            File a complaint on India's {CYBERCRIME_PORTAL.name} ({CYBERCRIME_PORTAL.agency}). OmniForen
             doesn't send anything for you — follow these three steps.
           </DialogDescription>
         </DialogHeader>

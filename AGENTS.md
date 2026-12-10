@@ -1,4 +1,4 @@
-# DeepSentry project guidance
+# OmniForen project guidance
 
 - Keep server-only code in files ending in `.server.ts` or `.functions.ts`.
 - Never expose API keys or secrets in browser code.

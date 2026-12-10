@@ -77,9 +77,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DeepSentry — Deepfake Detector" },
+      { title: "OmniForen — Deepfake Detector" },
       { name: "description", content: "Detect deepfakes in video, audio and images with real vs fake scores and heatmaps." },
-      { property: "og:title", content: "DeepSentry — Deepfake Detector" },
+      { property: "og:title", content: "OmniForen — Deepfake Detector" },
       { property: "og:description", content: "Detect deepfakes in video, audio and images with real vs fake scores and heatmaps." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

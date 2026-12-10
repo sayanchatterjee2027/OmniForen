@@ -1,4 +1,4 @@
-# DeepSentry
+# OmniForen
 
 AI-assisted media forensics application for analysing images, videos, and audio for potential deepfake manipulation.
 
